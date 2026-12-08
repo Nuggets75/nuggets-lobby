@@ -1,5 +1,5 @@
 -- Nuggets custom lobby: the window frame of the lobby's own games (Snake, Sudoku).
--- Imported as /nuggetslobby/window.lua. Same panel textures, title font and drag
+-- Same panel textures, title font and drag
 -- handles as the Minigames mod's windows, so all games in the lobby look alike.
 
 local UIUtil        = import('/lua/ui/uiutil.lua')

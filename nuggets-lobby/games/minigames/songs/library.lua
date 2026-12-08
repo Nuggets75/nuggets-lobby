@@ -4,8 +4,8 @@
 -- list in order.
 --
 -- To add a song:
---   1. put its map in   /nuggetslobby/minigames/songs/<id>.lua   (Easy / Normal / Hard, generated)
---   2. put its audio in /nuggetslobby/minigames/sounds/          (XACT .xwb + .xsb, unique bank name)
+--   1. put its map in   songs/<id>.lua next to this file   (Easy / Normal / Hard, generated)
+--   2. put its audio in the mod's sounds folder             (XACT .xwb + .xsb, unique bank name)
 --   3. add an entry here
 --
 --   bank, cue : the XACT sound bank and cue that play the song (sounds/<bank>.xsb/.xwb).

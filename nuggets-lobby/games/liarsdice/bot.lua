@@ -1,4 +1,4 @@
--- Nuggets custom lobby: Liar's Dice bot. Imported as /nuggetslobby/liarsdice/bot.lua.
+-- Nuggets custom lobby: Liar's Dice bot.
 -- Decides a move from what one player can know: their own dice, how many dice are on the
 -- table and the current bid. Also plays for a human whose turn timer runs out.
 --
@@ -8,7 +8,10 @@
 -- otherwise raises to the most likely bid it may make. A little randomness and the odd
 -- bluff keep it from being predictable.
 
-local Rules = import('/nuggetslobby/liarsdice/rules.lua')
+-- the games folder, wherever the lobby loads it from (the mod's games folder, or
+-- /nuggetslobby/ with the launch wrapper)
+local ROOT = string.gsub(__moduleinfo.name, 'liarsdice/[^/]*$', '')
+local Rules = import(ROOT .. 'liarsdice/rules.lua')
 
 local function Choose(n, k)
     if k < 0 or k > n then return 0 end

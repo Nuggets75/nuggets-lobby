@@ -1,0 +1,12 @@
+name = "Nuggets Lobby (old copy)"
+version = 1
+copyright = ""
+description = [[Lobby additions. Hides the lobby options of mods that are not in use, and adds a Minigames button to the lobby: Liar's Dice for 2 to 8 players, Chess and Battleship challenges, Minesweeper, Dragonsweeper, Lag Clicker, Snake and Sudoku. Plays together with players who use the Nuggets Lobby launch wrapper. Works in the lobby only and changes nothing in the game.]]
+author = "Nuggets"
+url = "https://github.com/Nuggets75/nuggets-lobby"
+uid = "nuggets-lobby-v0"
+icon = "/mods/NuggetsLobby/games/art/ic_liarsdice.png"
+selectable = true
+enabled = true
+exclusive = false
+ui_only = true

@@ -1,4 +1,4 @@
--- Nuggets custom lobby: Liar's Dice tables. Imported as /nuggetslobby/liarsdice/table.lua.
+-- Nuggets custom lobby: Liar's Dice tables.
 --
 -- One player hosts a table; the others play or watch through the host. The host's copy
 -- runs the game (rules.lua) and sends every member what they may see: the table, and
@@ -31,8 +31,11 @@
 -- call its functions. The service gets the lobby through `env`, so the tests run several
 -- services against a simulated lobby.
 
-local Rules = import('/nuggetslobby/liarsdice/rules.lua')
-local Bot   = import('/nuggetslobby/liarsdice/bot.lua')
+-- the games folder, wherever the lobby loads it from (the mod's games folder, or
+-- /nuggetslobby/ with the launch wrapper)
+local ROOT = string.gsub(__moduleinfo.name, 'liarsdice/[^/]*$', '')
+local Rules = import(ROOT .. 'liarsdice/rules.lua')
+local Bot   = import(ROOT .. 'liarsdice/bot.lua')
 
 VERSION        = 1
 ANNOUNCE_EVERY = 5      -- seconds between announcements of a table
@@ -65,62 +68,18 @@ local function CopyTable(t)
 end
 
 ----------------------------------------------------------------------------
--- Dice: a seeded generator (Park-Miller), stirred with the time of every move
+-- Dice: a seeded generator (rng.lua, exact with FA's 32-bit numbers), stirred with the time
+-- of every move
 ----------------------------------------------------------------------------
 
-local RNG_M = 2147483647
-
-local Rng = {}
-Rng.__index = Rng
-
-function Rng.Next(self)
-    local x = self.s * 16807
-    self.s = x - math.floor(x / RNG_M) * RNG_M
-    return self.s
-end
-
---- Stirs a number (a time in seconds, a hash) into the generator.
-function Rng.Mix(self, x)
-    x = math.floor(math.abs(tonumber(x) or 0) * 1000)
-    x = x - math.floor(x / RNG_M) * RNG_M
-    local s = self.s + x
-    s = s - math.floor(s / RNG_M) * RNG_M
-    if s == 0 then s = 1 end
-    self.s = s
-    self:Next()
-    self:Next()
-end
-
-function Rng.Float(self)
-    return (self:Next() - 1) / (RNG_M - 1)
-end
+local Rng = import(ROOT .. 'rng.lua')
 
 --- A function like math.random: () -> 0 to below 1, (n) -> 1 to n.
-function Rng.Fn(self)
-    local rng = self
+local function RandFn(gen)
     return function(n)
-        local f = rng:Float()
-        if n == nil then return f end
-        local v = math.floor(f * n) + 1
-        if v > n then v = n end
-        return v
+        if n == nil then return gen:Next() end
+        return gen:Int(n)
     end
-end
-
-function NewRng(seed)
-    local rng = setmetatable({ s = 1 }, Rng)
-    rng:Mix(seed or 0)
-    return rng
-end
-
-local function Hash(text)
-    local h = 0
-    text = tostring(text)
-    for i = 1, string.len(text) do
-        h = h * 31 + string.byte(text, i)
-        h = h - math.floor(h / RNG_M) * RNG_M
-    end
-    return h
 end
 
 ----------------------------------------------------------------------------
@@ -272,7 +231,7 @@ Service.__index = Service
 function NewService(env)
     local svc = setmetatable({
         env = env,
-        rng = NewRng(env.seed),
+        rng = Rng.New(env.seed),
         tables = {},        -- host name -> announcement + heard (time)
         seen = {},          -- host .. '#' .. tid -> true: tables already told about in chat
         at = nil,           -- the table I am at, see below
@@ -284,8 +243,8 @@ function NewService(env)
         lastPresence = -100,
         tidBase = 0,
     }, Service)
-    svc.rng:Mix(Hash(env.me()))
-    svc.rand = svc.rng:Fn()
+    svc.rng:Mix(Rng.Hash(env.me()))
+    svc.rand = RandFn(svc.rng)
     svc.tidBase = svc.rand(900000) * 1000
     -- at = { host, tid, role = 'pending' | 'play' | 'watch', want, since, heard, snap (state),
     --        recv (time the state came), acting (time a move was sent), missing }
@@ -566,7 +525,7 @@ function Service.AutoMove(self, H, seat, timedOut)
 end
 
 function Service.NextRound(self, H)
-    self.rng:Mix(self:Now())
+    self.rng:Mix(self:Now() * 1000)
     Rules.StartRound(H.game, self.rand)
     H.nextAt = nil
     self:Schedule(H)
@@ -599,7 +558,7 @@ function Service.HostRemove(self, H, name, why)
             H.auto[seat] = nil
             if what == 'reroll' then
                 Event(H, name .. ' left. Everyone rolls again.')
-                self.rng:Mix(self:Now())
+                self.rng:Mix(self:Now() * 1000)
                 Rules.StartRound(g, self.rand)
                 H.turnKey = nil
             elseif what == 'over' then
@@ -669,7 +628,7 @@ function Service.HostAct(self, H, name, p)
     else
         return
     end
-    self.rng:Mix(self:Now())
+    self.rng:Mix(self:Now() * 1000)
     local ok, why = Rules.Act(g, seat, action)
     if not ok then
         H.dirty = true
@@ -819,7 +778,7 @@ end
 function Service.Start(self)
     if not self:CanStart() then return false end
     local H = self.host
-    self.rng:Mix(self:Now())
+    self.rng:Mix(self:Now() * 1000)
     local seats = {}
     for i = 1, table.getn(H.seats) do
         table.insert(seats, { name = H.seats[i].name, bot = H.seats[i].bot })
@@ -1299,7 +1258,7 @@ function Get()
     return svc
 end
 
---- Called by the lobby.lua hook for every Liar's Dice message.
+--- Called by the lobby for every Liar's Dice message.
 function Receive(sender, payload)
     local svc = Get()
     if svc then svc:Receive(sender, payload) end

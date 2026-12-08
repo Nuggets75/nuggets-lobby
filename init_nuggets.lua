@@ -11,9 +11,11 @@
 --   hook                   at /nuggetshook   (a hook folder: hook\lua\ui\lobby\lobby.lua
 --                                            is appended to /lua/ui/lobby/lobby.lua)
 --   games                  at /nuggetslobby  (the lobby's games; no mod needed)
---   games\minigames\sounds at /sounds        (Lag Clicker's sound banks; skipped when an
---                                            installed mod already has banks of these
---                                            names, because FAF never mounts a bank twice)
+--   games\minigames\sounds at /sounds        (Lag Clicker's sound banks, and Block Drop's
+--   games\blocks\sounds                      from games\blocks\sounds; each folder is
+--                                            skipped when an installed mod already has banks
+--                                            of these names, because FAF never mounts a bank
+--                                            twice)
 
 local NuggetsRoot = InitFileDir .. '/../nuggets-lobby'
 
@@ -87,15 +89,17 @@ else
         LOG('NuggetsLobby: games folder not found or empty: ' .. gamesDir)
     end
 
-    local soundsDir = gamesDir .. '/minigames/sounds'
-    local banks = NuggetsBanks(soundsDir)
-    if next(banks) ~= nil then
-        local taken, byMod = NuggetsBanksInVault(banks)
-        if taken then
-            LOG('NuggetsLobby: Lag Clicker sound banks already provided by mod ' .. tostring(byMod) .. ', using those')
-        else
-            table.insert(path, { dir = soundsDir, mountpoint = '/sounds' })
-            LOG('NuggetsLobby: mounted ' .. soundsDir .. ' at /sounds')
+    for _, sub in { '/minigames/sounds', '/blocks/sounds' } do
+        local soundsDir = gamesDir .. sub
+        local banks = NuggetsBanks(soundsDir)
+        if next(banks) ~= nil then
+            local taken, byMod = NuggetsBanksInVault(banks)
+            if taken then
+                LOG('NuggetsLobby: sound banks of ' .. soundsDir .. ' already provided by mod ' .. tostring(byMod) .. ', using those')
+            else
+                table.insert(path, { dir = soundsDir, mountpoint = '/sounds' })
+                LOG('NuggetsLobby: mounted ' .. soundsDir .. ' at /sounds')
+            end
         end
     end
 end

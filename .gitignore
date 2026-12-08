@@ -2,3 +2,8 @@
 nuggets-lobby/wrapper.exe
 # written next to the wrapper on every launch
 nuggets-lobby/wrapper.log
+
+# Python caches of the tools
+__pycache__/
+# a game map the harness needs (game files, see tests/README.txt)
+tests/harness/fixtures/scmp_009/

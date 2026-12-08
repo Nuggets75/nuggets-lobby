@@ -1,5 +1,5 @@
 -- Nuggets custom lobby: the look of the lobby's game windows (the Minigames window and
--- Liar's Dice). Imported as /nuggetslobby/ui.lua.
+-- Liar's Dice).
 --
 -- Everything is placed at fixed, unscaled positions inside its parent (scaled with the
 -- UI scale), so a window looks the same at every resolution. Buttons and panels are flat
@@ -15,7 +15,11 @@ local Group         = import('/lua/maui/group.lua').Group
 local Dragger       = import('/lua/maui/dragger.lua').Dragger
 local Prefs         = import('/lua/user/prefs.lua')
 
-ART = '/nuggetslobby/art/'
+-- this file's folder, wherever the lobby loads the games from (the mod's games folder,
+-- or /nuggetslobby/ with the launch wrapper)
+local ROOT = string.gsub(__moduleinfo.name, '[^/]*$', '')
+
+ART = ROOT .. 'art/'
 
 COLORS = {
     shadow   = '66000000',
