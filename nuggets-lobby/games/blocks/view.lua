@@ -11,7 +11,8 @@
 -- Z, Y or Q turns the other way, C or Shift holds, P pauses (solo).
 --
 -- Music: our own chiptune arrangement of Korobeiniki (a 19th-century folk song), faster when
--- the stack gets high. Music and sounds are in the NuggetsBlocks sound bank.
+-- the stack gets high. Music and sounds are in the NuggetsBlocks sound bank; the Volume slider
+-- at the bottom sets how loud both are.
 
 local ROOT = string.gsub(__moduleinfo.name, 'blocks/[^/]*$', '')
 local UI    = import(ROOT .. 'ui.lua')
@@ -28,6 +29,8 @@ local PREF_GAME = 'NuggetsLobby_BlockDrop_v1'
 local PREF_SOLO = 'NuggetsLobby_BlockDropWin_v1'
 local PREF_VS   = 'NuggetsLobby_BlockDropVsWin_v1'
 local BANK = 'NuggetsBlocks'
+local SOUND_CATEGORY = 'Default'
+local VOLUME_DEFAULT = 0.5
 
 local floor = math.floor
 
@@ -85,6 +88,7 @@ local function Settings()
     if type(s.best) ~= 'table' then s.best = {} end
     s.music = s.music ~= false
     s.sound = s.sound ~= false
+    if type(s.volume) ~= 'number' or s.volume < 0 or s.volume > 1 then s.volume = VOLUME_DEFAULT end
     return s
 end
 
@@ -95,7 +99,15 @@ end
 
 local soundFailed = false
 
+-- Our cues are in the sound category 'Default', as Lag Clicker's songs are (nothing of the
+-- game uses it). Each game sets it to its own volume before it plays, so the two keep
+-- their own sliders; the game's master volume applies on top.
+local function ApplyVolume()
+    if win and win.volume then pcall(SetVolume, SOUND_CATEGORY, win.volume) end
+end
+
 local function PlayBank(cue)
+    ApplyVolume()
     local ok, handle = pcall(function() return PlaySound(Sound({ Bank = BANK, Cue = cue })) end)
     if not ok then
         if not soundFailed then
@@ -659,6 +671,17 @@ local function BuildToggles(body)
         st.sound = on
         SaveSettings(st)
         if win then win.sound = on end
+    end, 8)
+    win.volume = s.volume
+    win.volumeSlider = UI.Slider(body, 'Volume', LX + 176, BODY_H - 30, 54, 120, s.volume, function(v, final)
+        if not win then return end
+        win.volume = v
+        ApplyVolume()
+        if final then
+            local st = Settings()
+            st.volume = v
+            SaveSettings(st)
+        end
     end, 8)
 end
 

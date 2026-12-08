@@ -346,12 +346,14 @@ def sounds():
 
 
 # how loud each one is at its loudest, in dB under full scale: the music sits in the
-# background, the sounds of every move are barely there, a clear is a little louder
+# background, the sounds of every move are barely there, a clear is a little louder.
+# The window's volume slider starts at 50 percent, which takes about 6 dB off again, so
+# the slider has room to go up.
 LEVELS = {
-    'bd_music': -16, 'bd_music_fast': -16,
-    'bd_move': -32, 'bd_rotate': -30, 'bd_lock': -28, 'bd_drop': -22, 'bd_hold': -28,
-    'bd_clear': -20, 'bd_quad': -17, 'bd_tspin': -18, 'bd_level': -20, 'bd_garbage': -22,
-    'bd_over': -18, 'bd_win': -17, 'bd_beep': -24, 'bd_go': -22, 'bd_ko': -22,
+    'bd_music': -10, 'bd_music_fast': -10,
+    'bd_move': -26, 'bd_rotate': -24, 'bd_lock': -22, 'bd_drop': -16, 'bd_hold': -22,
+    'bd_clear': -14, 'bd_quad': -11, 'bd_tspin': -12, 'bd_level': -14, 'bd_garbage': -16,
+    'bd_over': -12, 'bd_win': -11, 'bd_beep': -18, 'bd_go': -16, 'bd_ko': -16,
 }
 
 

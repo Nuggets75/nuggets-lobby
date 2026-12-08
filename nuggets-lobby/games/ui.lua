@@ -478,6 +478,83 @@ function Toggle(parent, label, x, y, checked, onChange, depth)
     return box
 end
 
+--- Label [=====|----] 50% : a value from 0 to 1 in steps of 5 percent. Click or drag on
+--- the bar, or turn the mouse wheel over it. The bar starts at x + labelW and is barW
+--- wide. onChange(value, final) runs on every change; final is true when a drag ends or
+--- the wheel turns (the time to save it). Returns the slider (SetValue(v) moves it).
+function Slider(parent, label, x, y, labelW, barW, value, onChange, depth)
+    depth = depth or 8
+    local STEP = 0.05
+    local bx = x + labelW
+    local s = { value = 0 }
+    s.label = Label(parent, label, 13, COLORS.text, FONT, x, y + 1, depth + 1)
+    -- taller and a little wider than the bar, so it is easy to grab
+    s.hit = Bitmap(parent)
+    s.hit:SetSolidColor('00000000')
+    Place(s.hit, parent, bx - 4, y, barW + 8, 18)
+    Over(s.hit, parent, depth)
+    s.bar = Rect(parent, COLORS.line, bx, y + 6, barW, 6, depth + 1)
+    s.fill = Rect(parent, COLORS.accent, bx, y + 6, barW, 6, depth + 2)
+    s.knob = Rect(parent, COLORS.text, bx, y + 2, 6, 14, depth + 3)
+    s.text = Label(parent, '', 13, COLORS.dim, FONT, bx + barW + 8, y + 1, depth + 1)
+
+    s.SetValue = function(self, v)
+        v = math.max(0, math.min(1, tonumber(v) or 0))
+        v = math.floor(v / STEP + 0.5) * STEP
+        self.value = v
+        local px = math.floor(S(barW) * v)
+        self.fill.Width:Set(math.max(1, px))
+        Show(self.fill, px > 0)
+        local kx = math.floor((S(barW) - S(6)) * v)
+        self.knob.Left:Set(function() return parent.Left() + S(bx) + kx end)
+        Txt(self.text, math.floor(v * 100 + 0.5) .. '%')
+    end
+    local function Change(v, final)
+        local old = s.value
+        s:SetValue(v)
+        if onChange and (s.value ~= old or final) then
+            local ok, err = pcall(onChange, s.value, final)
+            if not ok then WARN('NuggetsLobby: slider failed: ' .. tostring(err)) end
+        end
+    end
+    local function At(mx)
+        local w = S(barW)
+        if w <= 0 then return s.value end
+        return (mx - (parent.Left() + S(bx))) / w
+    end
+    s.hit.HandleEvent = function(self, event)
+        if event.Type == 'MouseEnter' then
+            s.knob:SetSolidColor(COLORS.accent)
+            return true
+        elseif event.Type == 'MouseExit' then
+            s.knob:SetSolidColor(COLORS.text)
+            return true
+        elseif event.Type == 'ButtonPress' or event.Type == 'ButtonDClick' then
+            Change(At(event.MouseX), false)
+            local drag = Dragger()
+            drag.OnMove = function(d, mx, my) Change(At(mx), false) end
+            drag.OnRelease = function(d, mx, my)
+                d:Destroy()
+                Change(At(mx), true)
+            end
+            drag.OnCancel = function(d)
+                d:Destroy()
+                Change(s.value, true)
+            end
+            PostDragger(self:GetRootFrame(), event.KeyCode, drag)
+            return true
+        elseif event.Type == 'WheelRotation' then
+            local step = STEP
+            if event.WheelRotation < 0 then step = -step end
+            Change(s.value + step, true)
+            return true
+        end
+        return false
+    end
+    s:SetValue(value)
+    return s
+end
+
 --- [<] value [>] : value is a label, the arrows call onStep(-1) / onStep(1).
 function Stepper(parent, x, y, w, onStep, depth)
     local st = {}

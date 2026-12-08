@@ -43,7 +43,8 @@ function GamePlayer(name)
     G.drags = {}
     G.STR_Utf8Len = function(t) return string.len(t) end
     G.Random = function(a, b) if a == nil then return math.random() end return a + math.random() * (b - a) end
-    G.SetVolume = function() end
+    G.volumeSet = {}
+    G.SetVolume = function(cat, v) G.volumeSet.cat, G.volumeSet.v = cat, v end
     G.GetVolume = function() return 1 end
     G.STR_Utf8SubString = function(t, i, n) return string.sub(t, i, i + n - 1) end
     G.PostDragger = function(root, key, d) table.insert(G.drags, d) end
