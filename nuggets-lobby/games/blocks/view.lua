@@ -533,7 +533,11 @@ local function FieldSounds(game, now)
     for i = 1, table.getn(list) do
         local e = list[i]
         if e == 'move' then
-            Sfx('bd_move')
+            -- a held key moves 30 times a second: a tick a tenth of a second at most
+            if now - (win.moveSoundAt or 0) >= 0.1 then
+                win.moveSoundAt = now
+                Sfx('bd_move')
+            end
         elseif e == 'rotate' then
             Sfx('bd_rotate')
         elseif e == 'drop' then

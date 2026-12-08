@@ -284,69 +284,84 @@ def render_music(bpm, sections, tail=1.2):
 # sounds
 # --------------------------------------------------------------------------
 
-def tone_seq(notes, step, duty=0.5, hold=None, decay=0.08, sustain=0.4, wave='pulse'):
-    """notes: names; each starts `step` seconds after the last and lasts `hold`."""
-    hold = hold or step
+def chime(notes, step, decay, wave='sine', hold=None):
+    """Soft notes one after another: sine (or a mellow triangle), a short fade-in, a long
+    fade-out; notes as names or MIDI numbers, `step` seconds apart, each ringing `decay`."""
+    hold = hold or decay * 4
     total = step * (len(notes) - 1) + hold + 0.05
     out = np.zeros(int(total * SR))
-    for i, name in enumerate(notes):
-        ln = int((hold + 0.04) * SR)
-        f = freq(midi(name))
-        sig = pulse(f, ln, duty) if wave == 'pulse' else triangle(f, ln)
-        sig = sig * envelope(ln, 0.002, decay, sustain, 0.03, int(hold * SR))
-        add(out, i * step, sig, 1.0)
+    for i, note in enumerate(notes):
+        m = midi(note) if isinstance(note, str) else note
+        ln = int(hold * SR)
+        t = np.arange(ln) / SR
+        if wave == 'sine':
+            sig = np.sin(2 * np.pi * freq(m) * t)
+        else:
+            sig = triangle(freq(m), ln)
+        env = np.minimum(1.0, t / 0.004) * np.exp(-t / decay)
+        add(out, i * step, sig * env, 1.0)
     return out
 
 
-def sweep(f0, f1, dur, duty=0.5, curve=0.4):
+def thump(f0, f1, dur, decay, noise_amount=0.0, seed=1):
+    """A soft low knock: a sine gliding from f0 to f1 Hz, a little muffled noise on top."""
     n = int(dur * SR)
     t = np.arange(n) / SR
-    f = f1 + (f0 - f1) * np.exp(-t / (dur * curve))
-    phase = np.cumsum(f) / SR
-    sig = np.where((phase % 1.0) < duty, 1.0, -1.0)
-    return lowpass(sig, 0.35) * envelope(n, 0.002, dur * 0.5, 0.3, 0.02, int(n * 0.8))
+    f = f1 + (f0 - f1) * np.exp(-t / (dur * 0.3))
+    sig = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    if noise_amount:
+        sig = sig + lowpass(noise(n, seed), 0.08) * 3 * noise_amount
+    env = np.minimum(1.0, t / 0.003) * np.exp(-t / decay)
+    return sig * env
+
+
+def glide(f0, f1, dur, decay):
+    """A soft sine sweep."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f1 + (f0 - f1) * np.exp(-t / (dur * 0.4))
+    env = np.minimum(1.0, t / 0.004) * np.exp(-t / decay)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env
 
 
 def sounds():
+    """Quiet, soft sounds: sines and mellow triangles, low knocks; no square waves."""
     s = {}
-    s['bd_move'] = tone_seq(['E6'], 0.02, 0.5, hold=0.018, decay=0.01, sustain=0.2) * 0.35
-    s['bd_rotate'] = tone_seq(['B5', 'E6'], 0.018, 0.25, hold=0.02, decay=0.015, sustain=0.3) * 0.4
-    n = int(0.06 * SR)
-    t = np.arange(n) / SR
-    s['bd_lock'] = (lowpass(noise(n, 7), 0.25) * 0.8 + np.sin(2 * np.pi * 220 * t) * 0.5) * np.exp(-t / 0.015) * 0.5
-    n = int(0.16 * SR)
-    t = np.arange(n) / SR
-    thump = np.sin(2 * np.pi * np.cumsum(50 + 160 * np.exp(-t / 0.025)) / SR) * np.exp(-t / 0.05)
-    s['bd_drop'] = (thump + lowpass(noise(n, 9), 0.3) * np.exp(-t / 0.02) * 0.6) * 0.7
-    s['bd_hold'] = sweep(500, 1100, 0.09, 0.5, 2.0) * 0.3
-    s['bd_clear'] = tone_seq(['C6', 'E6', 'G6', 'C7'], 0.035, 0.25, hold=0.09, decay=0.06, sustain=0.3) * 0.45
-    quad = tone_seq(['A5', 'C#6', 'E6', 'A6', 'C#7', 'E7'], 0.045, 0.25, hold=0.16, decay=0.1, sustain=0.35)
-    shimmer = tone_seq(['A6', 'E7', 'A6', 'E7', 'A6', 'E7'], 0.05, 0.125, hold=0.05, decay=0.03, sustain=0.2)
-    lag = int(0.2 * SR)
-    both = np.zeros(max(len(quad), lag + len(shimmer)))
-    both[:len(quad)] += quad
-    both[lag:lag + len(shimmer)] += shimmer * 0.5
-    s['bd_quad'] = both * 0.45
-    s['bd_tspin'] = tone_seq(['D6', 'F6', 'A6', 'D7', 'A6', 'D7'], 0.03, 0.125, hold=0.06, decay=0.05, sustain=0.3) * 0.45
-    s['bd_level'] = tone_seq(['A4', 'C5', 'E5', 'A5', 'C6', 'E6'], 0.06, 0.5, hold=0.12, decay=0.1, sustain=0.4) * 0.4
-    n = int(0.22 * SR)
-    t = np.arange(n) / SR
-    s['bd_garbage'] = (lowpass(noise(n, 11), 0.08) * 1.6 + np.sin(2 * np.pi * 70 * t)) * np.exp(-t / 0.07) * 0.55
-    s['bd_over'] = tone_seq(['E5', 'D5', 'C5', 'B4', 'A4', 'E4', 'A3'], 0.14, 0.5, hold=0.16, decay=0.15,
-                            sustain=0.5, wave='triangle') * 0.6
-    s['bd_win'] = tone_seq(['A4', 'C#5', 'E5', 'A5', 'E5', 'A5', 'C#6', 'E6'], 0.09, 0.25, hold=0.11, decay=0.12,
-                           sustain=0.5) * 0.45
-    s['bd_beep'] = tone_seq(['A5'], 0.12, 0.5, hold=0.12, decay=0.1, sustain=0.6) * 0.35
-    s['bd_go'] = tone_seq(['A6'], 0.25, 0.5, hold=0.25, decay=0.2, sustain=0.6) * 0.35
-    s['bd_ko'] = sweep(1400, 120, 0.3, 0.25, 0.5) * 0.4
+    s['bd_move'] = chime(['C5'], 0.02, 0.006, hold=0.03)
+    s['bd_rotate'] = chime(['G5'], 0.02, 0.012, hold=0.05)
+    s['bd_lock'] = thump(220, 150, 0.08, 0.02)
+    s['bd_drop'] = thump(150, 70, 0.14, 0.04, noise_amount=0.25, seed=9)
+    s['bd_hold'] = chime(['E5', 'A5'], 0.04, 0.03)
+    s['bd_clear'] = chime(['C5', 'E5', 'G5'], 0.06, 0.12)
+    s['bd_quad'] = chime(['A4', 'C#5', 'E5', 'A5', 'C#6'], 0.07, 0.2, wave='triangle')
+    s['bd_tspin'] = chime(['D5', 'F5', 'A5', 'D6'], 0.05, 0.14)
+    s['bd_level'] = chime(['A4', 'C5', 'E5', 'A5'], 0.09, 0.15)
+    s['bd_garbage'] = thump(110, 55, 0.22, 0.07, noise_amount=0.4, seed=11)
+    s['bd_over'] = chime(['E5', 'C5', 'A4', 'E4', 'A3'], 0.16, 0.22, wave='triangle')
+    s['bd_win'] = chime(['A4', 'C#5', 'E5', 'A5', 'E5', 'A5'], 0.11, 0.18, wave='triangle')
+    s['bd_beep'] = chime(['A5'], 0.1, 0.06, hold=0.18)
+    s['bd_go'] = chime(['A6'], 0.1, 0.12, hold=0.4)
+    s['bd_ko'] = glide(900, 220, 0.3, 0.12)
     return s
+
+
+# how loud each one is at its loudest, in dB under full scale: the music sits in the
+# background, the sounds of every move are barely there, a clear is a little louder
+LEVELS = {
+    'bd_music': -16, 'bd_music_fast': -16,
+    'bd_move': -32, 'bd_rotate': -30, 'bd_lock': -28, 'bd_drop': -22, 'bd_hold': -28,
+    'bd_clear': -20, 'bd_quad': -17, 'bd_tspin': -18, 'bd_level': -20, 'bd_garbage': -22,
+    'bd_over': -18, 'bd_win': -17, 'bd_beep': -24, 'bd_go': -22, 'bd_ko': -22,
+}
 
 
 CUES = ['bd_music', 'bd_music_fast', 'bd_move', 'bd_rotate', 'bd_lock', 'bd_drop', 'bd_hold', 'bd_clear',
         'bd_quad', 'bd_tspin', 'bd_level', 'bd_garbage', 'bd_over', 'bd_win', 'bd_beep', 'bd_go', 'bd_ko']
 
 
-def to16(x, peak):
+def to16(x, db):
+    """The signal with its loudest point `db` dB under full scale, as 16-bit samples."""
+    peak = 10 ** (db / 20.0)
     m = np.abs(x).max()
     if m > 0:
         x = x / m * peak
@@ -367,9 +382,9 @@ def main():
     music, music_len = render_music(150, ['A', 'A2', 'B'])
     fast, fast_len = render_music(190, ['A', 'A2'])
     sfx = sounds()
-    pcm = {'bd_music': to16(music, 0.55), 'bd_music_fast': to16(fast, 0.55)}
+    pcm = {'bd_music': to16(music, LEVELS['bd_music']), 'bd_music_fast': to16(fast, LEVELS['bd_music_fast'])}
     for name, sig in sfx.items():
-        pcm[name] = to16(sig, 0.62)
+        pcm[name] = to16(sig, LEVELS[name])
     waves = []
     for name in CUES:
         data, nsamp = xact.encode_adpcm(pcm[name])
