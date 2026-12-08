@@ -30,7 +30,7 @@ local PREF_SOLO = 'NuggetsLobby_BlockDropWin_v1'
 local PREF_VS   = 'NuggetsLobby_BlockDropVsWin_v1'
 local BANK = 'NuggetsBlocks'
 local SOUND_CATEGORY = 'Default'
-local VOLUME_DEFAULT = 0.5
+local VOLUME_DEFAULT = 0.2
 
 local floor = math.floor
 
@@ -88,7 +88,9 @@ local function Settings()
     if type(s.best) ~= 'table' then s.best = {} end
     s.music = s.music ~= false
     s.sound = s.sound ~= false
-    if type(s.volume) ~= 'number' or s.volume < 0 or s.volume > 1 then s.volume = VOLUME_DEFAULT end
+    -- 'vol': the first test build saved 'volume' at 50 percent, which was too loud
+    s.volume = nil
+    if type(s.vol) ~= 'number' or s.vol < 0 or s.vol > 1 then s.vol = VOLUME_DEFAULT end
     return s
 end
 
@@ -672,14 +674,14 @@ local function BuildToggles(body)
         SaveSettings(st)
         if win then win.sound = on end
     end, 8)
-    win.volume = s.volume
-    win.volumeSlider = UI.Slider(body, 'Volume', LX + 176, BODY_H - 30, 54, 120, s.volume, function(v, final)
+    win.volume = s.vol
+    win.volumeSlider = UI.Slider(body, 'Volume', LX + 176, BODY_H - 30, 54, 120, s.vol, function(v, final)
         if not win then return end
         win.volume = v
         ApplyVolume()
         if final then
             local st = Settings()
-            st.volume = v
+            st.vol = v
             SaveSettings(st)
         end
     end, 8)

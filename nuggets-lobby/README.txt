@@ -121,7 +121,7 @@ Music: our own chiptune arrangement of Korobeiniki, a Russian folk song from
 the 19th century (public domain); it speeds up while your stack is high. Music
 and sounds can be switched off at the bottom of the window, and the Volume
 slider there sets how loud both are (click or drag on it, or turn the mouse
-wheel over it; 50 percent at first, saved on this PC). Lag Clicker keeps its own
+wheel over it; 20 percent at first, saved on this PC). Lag Clicker keeps its own
 volume. They are in the NuggetsBlocks sound bank (games\blocks\sounds).
 
 Battleship

@@ -117,11 +117,11 @@ Check(g.held.left == false, 'left let go when the repeats stop')
 Run(0.3)
 Check(Played('bd_music', s0), 'the music plays')
 Check(Played('bd_drop', s0) and Played('bd_move', s0) and Played('bd_hold', s0), 'drop, move and hold sounds')
--- the volume slider: 50 percent at first; the sounds play at it
+-- the volume slider: 20 percent at first; the sounds play at it
 local vs = w.volumeSlider
 local function Near(a, b) return a ~= nil and b ~= nil and math.abs(a - b) < 1e-6 end
-Check(vs ~= nil and Near(vs.value, 0.5) and vs.text._fc.text == '50%', 'the volume starts at 50 percent')
-Check(A.G.volumeSet.cat == 'Default' and Near(A.G.volumeSet.v, 0.5), 'the sounds play at the slider volume')
+Check(vs ~= nil and Near(vs.value, 0.2) and vs.text._fc.text == '20%', 'the volume starts at 20 percent')
+Check(A.G.volumeSet.cat == 'Default' and Near(A.G.volumeSet.v, 0.2), 'the sounds play at the slider volume')
 -- a click at 80 percent of the bar, while playing
 local barW = vs.bar.Right() - vs.bar.Left()
 Click(A, vs.bar.Left() + math.floor(barW * 0.8), math.floor((vs.hit.Top() + vs.hit.Bottom()) / 2))
@@ -129,7 +129,7 @@ Check(Near(vs.value, 0.8) and Near(w.volume, 0.8) and vs.text._fc.text == '80%',
 Check(Near(A.G.volumeSet.v, 0.8), 'the volume changes at once')
 Check(Near(vs.knob.Left() - vs.bar.Left(), math.floor((barW - 6) * 0.8)), 'the knob moves to it')
 local saved = A.G.GetPreference('profile.profiles.1.NuggetsLobby_BlockDrop_v1')
-Check(saved and Near(saved.volume, 0.8), 'the volume is saved')
+Check(saved and Near(saved.vol, 0.8) and saved.volume == nil, 'the volume is saved')
 Check(w.state == 'running' and A.keyboard == w.hit, 'the game keeps the keyboard')
 -- the wheel steps 5 percent; a drag goes to the end and no further
 vs.hit.HandleEvent(vs.hit, { Type = 'WheelRotation', WheelRotation = -120, Modifiers = {} })
@@ -144,7 +144,7 @@ vs.hit.HandleEvent(vs.hit, { Type = 'WheelRotation', WheelRotation = 120, Modifi
 vs.hit.HandleEvent(vs.hit, { Type = 'WheelRotation', WheelRotation = 120, Modifiers = {} })
 Click(A, vs.bar.Left() + math.floor(barW * 0.75), math.floor((vs.hit.Top() + vs.hit.Bottom()) / 2))
 saved = A.G.GetPreference('profile.profiles.1.NuggetsLobby_BlockDrop_v1')
-Check(Near(vs.value, 0.75) and Near(saved.volume, 0.75), 'back to 75 percent, saved')
+Check(Near(vs.value, 0.75) and Near(saved.vol, 0.75), 'back to 75 percent, saved')
 Dump(A, 'blocks-solo')
 -- pause and go on with P
 Tap(A, 80)
@@ -189,11 +189,14 @@ ClickCtrl(A, w.overlay.second)
 Run(0.1)
 Check(w.state == 'menu', 'END GAME goes back to the menu')
 -- Bob has a solo game open; it closes when his versus round starts
+-- Bob still has the first test build's 50 percent saved: it starts at 20 percent
+B.G.import('/lua/user/prefs.lua').SetToCurrentProfile('NuggetsLobby_BlockDrop_v1', { volume = 0.5 })
 Hub(B).OpenTab('solo')
 Run(0.5)
 Check(B.G.import('/nuggetslobby/minigames.lua').PlaySolo('blocks'), 'Solo games card opens Block Drop')
 Run(0.2)
 Check(Win(B) and Win(B).svc == nil, 'Bob has the solo window')
+Check(Near(Win(B).volumeSlider.value, 0.2), 'an old saved 50 percent starts at 20 percent')
 
 -- versus
 Hub(A).OpenTab('blocks')
