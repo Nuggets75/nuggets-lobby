@@ -224,3 +224,28 @@ def read_xwb(path):
         out.append({'samples': fd >> 4, 'rate': rate, 'tag': fmt & 3, 'ch': (fmt >> 2) & 7,
                     'align': ((fmt >> 23) & 0xff) + 22, 'data': d[segs[4][0] + po:segs[4][0] + po + pl]})
     return out
+
+
+def rename_bank(xsb_path, xwb_path, new_name, out_dir):
+    """Copies a bank pair under another name: the files and the names inside them (the sound
+    bank's own name, the wave bank it plays from, the wave bank's name), with a new CRC.
+    FAF mounts no mod's sounds folder that has a .xwb of the same file name as another mod's."""
+    import os
+    name = new_name.encode('ascii').ljust(64, b'\0')
+    assert len(name) == 64
+    xsb = bytearray(open(xsb_path, 'rb').read())
+    assert xsb[:4] == b'SDBK'
+    xsb[0x4a:0x4a + 64] = name
+    banks = xsb[0x1b]
+    table = struct.unpack_from('<I', xsb, 0x3a)[0]
+    for i in range(banks):
+        xsb[table + 64 * i:table + 64 * (i + 1)] = name
+    struct.pack_into('<H', xsb, 8, crc_x25(xsb[18:]))
+    xwb = bytearray(open(xwb_path, 'rb').read())
+    assert xwb[:4] == b'WBND'
+    bankdata = struct.unpack_from('<I', xwb, 12)[0]
+    xwb[bankdata + 8:bankdata + 8 + 64] = name
+    with open(os.path.join(out_dir, new_name + '.xsb'), 'wb') as f:
+        f.write(xsb)
+    with open(os.path.join(out_dir, new_name + '.xwb'), 'wb') as f:
+        f.write(xwb)

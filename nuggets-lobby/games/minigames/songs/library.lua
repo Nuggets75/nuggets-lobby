@@ -9,8 +9,12 @@
 --   3. add an entry here
 --
 --   bank, cue : the XACT sound bank and cue that play the song (sounds/<bank>.xsb/.xwb).
---               LagClickerOne's cue names end in _normal_clicks from the conversion, but the
---               audio in it is the plain song (no clicks).
+--               NuggetsLagClickerOne's cue names end in _normal_clicks from the conversion,
+--               but the audio in it is the plain song (no clicks).
+--               The banks are the Minigames mod's LagClickerOne / Two under names of their
+--               own: FAF does not mount a mod's sounds folder when a .xwb in it has the same
+--               file name as one of another mod, so with the Minigames mod installed none of
+--               this lobby's sounds (Block Drop's either) would play.
 --   artist    : optional
 --   offset    : seconds the audio starts late after it is triggered. Raise it if the
 --               circles feel early compared to the music, lower it if they feel late.
@@ -19,22 +23,22 @@ Songs = {
     { id = 'off', title = 'Off' },
     {
         id = 'circle_the_halls', title = 'circle the halls', artist = 'nekodex',
-        bank = 'LagClickerOne', cue = 'circle_the_halls_normal_clicks', offset = 0,
+        bank = 'NuggetsLagClickerOne', cue = 'circle_the_halls_normal_clicks', offset = 0,
     },
     {
         id = 'circles', title = 'circles!', artist = 'nekodex',
-        bank = 'LagClickerOne', cue = 'circles_normal_clicks', offset = 0,
+        bank = 'NuggetsLagClickerOne', cue = 'circles_normal_clicks', offset = 0,
     },
     {
         id = 'triangles', title = 'triangles', artist = 'cYsmix',
-        bank = 'LagClickerOne', cue = 'triangles_normal_clicks', offset = 0,
+        bank = 'NuggetsLagClickerOne', cue = 'triangles_normal_clicks', offset = 0,
     },
     {
         id = 'future_battlefield', title = 'The Future Battlefield',
-        bank = 'LagClickerTwo', cue = 'Hardstyle_The_Future_Battlefield', offset = 0,
+        bank = 'NuggetsLagClickerTwo', cue = 'Hardstyle_The_Future_Battlefield', offset = 0,
     },
     {
         id = 'one_planet', title = 'One Planet at a Time',
-        bank = 'LagClickerTwo', cue = 'Electrified_One_Planet_at_a_time', offset = 0,
+        bank = 'NuggetsLagClickerTwo', cue = 'Electrified_One_Planet_at_a_time', offset = 0,
     },
 }
