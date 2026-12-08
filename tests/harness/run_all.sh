@@ -30,6 +30,12 @@ for cfg in "W=1920;H=1080" "W=1366;H=768;EXPECT_WIDE=false" "W=2560;H=1440;UISCA
     done
   done
 done
+for v in rel dev; do
+  for cfg in "W=1920;H=1080" "W=2560;H=1440;UISCALE=1.5;HOST=false"; do
+    r=$(lua5.1 -e "FA_HARNESS='.'; VER='$v'; $cfg" t_onecol.lua 2>&1 | grep -v '^missing textures'); last=$(echo "$r" | tail -1)
+    echo "t_onecol $v $cfg: $(echo "$r" | grep -c '  ok  ') ok, $last"; [ "$last" = "all passed" ] || { fail=1; echo "$r" | grep "FAIL\|ERROR\|lua5.1:" | head; }
+  done
+done
 r=$(lua5.1 -e "FA_HARNESS='.'; VER='rel'; HOST=false" t_maps.lua 2>&1); last=$(echo "$r" | tail -1)
 echo "t_maps player: $last"; [ "$last" = "all passed" ] || fail=1
 for t in t_chessui t_chessbot t_bomberui t_shipsui t_minesui t_soloui t_blocksui; do

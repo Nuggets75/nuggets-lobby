@@ -12,7 +12,7 @@ Additions to the Forged Alliance Forever game lobby (the screen when you host or
 
 It comes two ways:
 
-- **The UI mod "Nuggets Lobby"** in the FAF vault (the main version, built from [`mod/`](mod) and the games here). On top of the above it has a wider lobby: a bigger map with its details, the game options in two columns and in groups (one per mod), and a fast map window with search and filters.
+- **The UI mod "Nuggets Lobby"** in the FAF vault (the main version, built from [`mod/`](mod) and the games here). On top of the above it has a wider lobby: a bigger map with its details, the game options in groups (one per mod) in two columns or one (a toggle next to the search box, also for the Mods tab), and a fast map window with search and filters.
 - **The launch wrapper** (this repo's original form): the hidden options and the minigames without enabling a mod.
 
 ## Download

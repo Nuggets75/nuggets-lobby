@@ -20,6 +20,7 @@ G.SetPreference('active_mods', SELECTED or { ['nuggets-lobby-v7'] = true })
 G.SetPreference('profile.profiles.1.LobbyChangelog', 999999) -- changelog seen
 if UISCALE then G.SetPreference('profile.profiles.1.options.ui_scale', UISCALE) end
 G.SetPreference('profile.profiles.1.LastScenario', '/maps/scmp_009/scmp_009_scenario.lua')
+if ONE_COLUMN then G.SetPreference('profile.profiles.1.NuggetsLobby_OneColumn', true) end
 for _, path in ipairs({ '/lua/ui/menus/main.lua', '/lua/maui/effecthelpers.lua' }) do
     G.__modules[path] = FA_STUB(path)
 end
@@ -170,13 +171,17 @@ else
             print(string.format('  %s %d,%d %dx%d hidden=%s', n, a, b, c, d, tostring(GUI[n]:IsHidden())))
         end
     end
-    -- options: FAF's container shows rows in 2 columns
+    -- options: FAF's container shows rows in 2 columns (1 in the one-column view)
     local rows = GUI.OptionDisplay or {}
     local xs = {}
     for _, r in ipairs(rows) do xs[r.Left()] = (xs[r.Left()] or 0) + 1 end
     local ncol = 0
     for k, v in pairs(xs) do ncol = ncol + 1; print('  option column x=' .. (k - GUI.panel.Left()) .. ' rows=' .. v) end
-    Check(ncol == 2, 'options in two columns')
+    if ONE_COLUMN then
+        Check(ncol == 1, 'options in one column')
+    else
+        Check(ncol == 2, 'options in two columns')
+    end
 end
 
 -- snapshot for the renderer

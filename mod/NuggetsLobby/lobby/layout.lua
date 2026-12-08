@@ -5,16 +5,18 @@
 -- between them), chat, AI and observer panels where FAF puts them (chat and observers 64 px
 -- taller). Next to the slots the map (bigger than FAF's) and right of it the map's numbers and
 -- Game Options / Mods / Unit Restrictions; below the slots, next to the observers, the game
--- options in two columns with Hide default options and a search box above them. Patchnotes, the host's map button and Presets
--- sit next to each other in the bottom bar. The random map button is gone.
+-- options with Hide default options, a search box and the view toggle above them: two columns
+-- of FAF's rows (the label above the value), or one column with label and value on one line
+-- (the toggle's choice is kept). The Mods tab follows the toggle: game mods and UI mods side by
+-- side, or one list with both. Patchnotes, the host's map button and Presets sit next to each
+-- other in the bottom bar. The random map button is gone.
 --
 -- Also (any screen size): the host changes a game option by clicking its row; the option list's
--- groups (lobby.lua) get titles: across both columns of the grid, with the group's options in
--- pairs below it.
+-- groups (lobby.lua) get titles: across the whole width, with the group's options below it.
 --
 -- FAF's controls are moved, not rebuilt. New: the panel's texture cut into pieces (FAF's own
--- lobby.dds, so the wider panel looks the same), the tab buttons, the map details, the
--- two-column option rows (copies of FAF's) and the Mods list.
+-- lobby.dds, so the wider panel looks the same), the tab buttons, the map details, the option
+-- rows (copies of FAF's, or one-line ones), the view toggle and the Mods list.
 --
 -- Positions are in FAF's unscaled lobby pixels (LayoutHelpers scales them).
 
@@ -31,6 +33,10 @@ local L = nil      -- this lobby window's layout state
 local LOBBY_TEX = '/scx_menu/lan-game-lobby/lobby.dds'
 local EDGE = 17          -- rows of lobby.dds that are the top / bottom edge
 local ROW = 36           -- height of one of FAF's option rows
+local LINE = 24          -- height of a one-line row (the one-column view)
+local LINE_SPLIT = 0.58  -- where a one-line row's value box starts (share of the row's width)
+local PREF_ONE_COLUMN = 'NuggetsLobby_OneColumn'
+local TOGGLE_W = 52      -- the view toggle right of the search box: two buttons of 26
 
 local WIDTH = 1560       -- the panel (FAF: 1024 x 768)
 local HEIGHT = 832
@@ -390,18 +396,60 @@ local function OptionRow(parent)
     return element
 end
 
--- `cols` columns of rows filling `container` (unscaled width w, height h); column by column
-local function RowGrid(container, w, h, cols, make)
+-- FAF's redraw puts the value under the label (and the mods line's texts in the middle); a
+-- one-line row puts the label on the left and the value on the right again
+local function LineText(el)
+    LayoutHelpers.AtLeftTopIn(el.text, el, 6, 2)
+    LayoutHelpers.AtRightTopIn(el.value, el, 8, 2)
+    LayoutHelpers.ResetLeft(el.value)
+end
+
+-- a row of the one-column view: the label on the left, the value in a black box on the right
+local function LineRow(parent)
+    local element = Group(parent)
+    element.oneLine = true
+
+    element.bg = Bitmap(element)
+    element.bg:SetSolidColor('ff333333')
+    element.bg.Left:Set(element.Left)
+    element.bg.Right:Set(element.Right)
+    element.bg.Top:Set(element.Top)
+    element.bg.Bottom:Set(function() return element.Bottom() - 2 end)
+
+    element.bg2 = Bitmap(element)
+    element.bg2:SetSolidColor('ff000000')
+    element.bg2.Left:Set(function() return element.Left() + Floor((element.Right() - element.Left()) * LINE_SPLIT) end)
+    element.bg2.Right:Set(function() return element.bg.Right() - 1 end)
+    element.bg2.Top:Set(function() return element.bg.Top() + 1 end)
+    element.bg2.Bottom:Set(function() return element.bg.Bottom() - 1 end)
+
+    LayoutHelpers.SetHeight(element, LINE)
+    element:DisableHitTest()
+
+    element.text = UIUtil.CreateText(element, '', 14, "Arial")
+    element.text:SetColor(UIUtil.fontColor)
+    element.text:DisableHitTest()
+    element.value = UIUtil.CreateText(element, '', 14, "Arial")
+    element.value:SetColor(UIUtil.fontOverColor)
+    element.value:DisableHitTest()
+    LineText(element)
+
+    return element
+end
+
+-- `cols` columns of rows `rowH` high filling `container` (unscaled width w, height h); column
+-- by column
+local function RowGrid(container, w, h, cols, make, rowH)
     local gap = 14
     local colW = Floor((w - gap * (cols - 1)) / cols)
-    local rows = math.max(1, Floor(h / ROW))
+    local rows = math.max(1, Floor(h / rowH))
     local list = {}
     for i = 1, rows * cols do
         local c = Floor((i - 1) / rows)
         local r = Mod(i - 1, rows)
         local el = make(container)
         LayoutHelpers.SetWidth(el, colW)
-        LayoutHelpers.AtLeftTopIn(el, container, c * (colW + gap), r * ROW)
+        LayoutHelpers.AtLeftTopIn(el, container, c * (colW + gap), r * rowH)
         list[i] = el
     end
     return list, rows
@@ -438,22 +486,23 @@ local function WheelCatcher(gui)
     container.NuggetsWheel = catcher
 end
 
--- a group's title over both columns: FAF's title look (as in its Game Options window), a line under it
-local function TitleRow(container, w, r)
+-- a group's title across the list: FAF's title look (as in its Game Options window), a line
+-- under it; rows `rowH` high
+local function TitleRow(container, w, r, rowH)
     local t = Group(container)
-    LayoutHelpers.SetDimensions(t, w, ROW)
-    LayoutHelpers.AtLeftTopIn(t, container, 0, (r - 1) * ROW)
+    LayoutHelpers.SetDimensions(t, w, rowH)
+    LayoutHelpers.AtLeftTopIn(t, container, 0, (r - 1) * rowH)
     t:DisableHitTest()
     t.text = UIUtil.CreateText(t, '', 14, UIUtil.titleFont)
     t.text:SetColor(UIUtil.fontOverColor)
     t.text:DisableHitTest()
     LayoutHelpers.AtHorizontalCenterIn(t.text, t)
-    LayoutHelpers.AtTopIn(t.text, t, 11)
+    LayoutHelpers.AtTopIn(t.text, t, rowH == LINE and 3 or 11)
     t.rule = Bitmap(t)
     t.rule:SetSolidColor('ff5c5235')
     LayoutHelpers.AtLeftIn(t.rule, t, 0)
     LayoutHelpers.AtRightIn(t.rule, t, 0)
-    LayoutHelpers.AtBottomIn(t.rule, t, 5)
+    LayoutHelpers.AtBottomIn(t.rule, t, rowH == LINE and 2 or 5)
     LayoutHelpers.SetHeight(t.rule, 1)
     LayoutHelpers.ResetWidth(t.rule)
     LayoutHelpers.ResetTop(t.rule)
@@ -462,21 +511,33 @@ local function TitleRow(container, w, r)
     return t
 end
 
+-- the option rows: two columns of FAF's rows, or one column of one-line rows (L.oneCol); called
+-- again when the view is switched
 local function OptionGrid(gui, g)
     local container = gui.OptionContainer
     if not container or type(gui.OptionDisplay) ~= 'table' then return end
     for _, el in gui.OptionDisplay do
         if el and not IsDestroyed(el) then el:Destroy() end
     end
+    for _, t in L.titles or {} do
+        if not IsDestroyed(t) then t:Destroy() end
+    end
     local w = g.rw - 18
     local h = g.ph - 64 - g.optTop - 1
-    local list, rows = RowGrid(container, w, h, 2, OptionRow)
+    local rowH = ROW
+    local list, rows
+    if L.oneCol then
+        rowH = LINE
+        list, rows = RowGrid(container, w, h, 1, LineRow, LINE)
+    else
+        list, rows = RowGrid(container, w, h, 2, OptionRow, ROW)
+    end
     for i = 1, table.getn(list) do AddClickers(list[i], i) end
     L.cells = list
     L.gridRows = rows
-    -- a group's title across both columns, one per row of the grid (shown when a title is there)
+    -- a group's title across the list, one per row of the grid (shown when a title is there)
     L.titles = {}
-    for r = 1, rows do L.titles[r] = TitleRow(container, w, r) end
+    for r = 1, rows do L.titles[r] = TitleRow(container, w, r, rowH) end
     gui.OptionDisplay = list
     container.top = 0
     container:CalcVisible()
@@ -714,14 +775,27 @@ AddClickers = function(element, index)
     local function Make(valuePart)
         local hit = Bitmap(element)
         hit:SetSolidColor('00000000')
-        hit.Left:Set(element.bg.Left)
-        hit.Right:Set(element.bg.Right)
-        if valuePart then
-            hit.Top:Set(element.bg2.Top)
-            hit.Bottom:Set(element.bg.Bottom)
-        else
+        if element.oneLine then
+            -- the label part left of the value box, the value part the box
             hit.Top:Set(element.bg.Top)
-            hit.Bottom:Set(element.bg2.Top)
+            hit.Bottom:Set(element.bg.Bottom)
+            if valuePart then
+                hit.Left:Set(element.bg2.Left)
+                hit.Right:Set(element.bg.Right)
+            else
+                hit.Left:Set(element.bg.Left)
+                hit.Right:Set(element.bg2.Left)
+            end
+        else
+            hit.Left:Set(element.bg.Left)
+            hit.Right:Set(element.bg.Right)
+            if valuePart then
+                hit.Top:Set(element.bg2.Top)
+                hit.Bottom:Set(element.bg.Bottom)
+            else
+                hit.Top:Set(element.bg.Top)
+                hit.Bottom:Set(element.bg2.Top)
+            end
         end
         LayoutHelpers.ResetWidth(hit)
         LayoutHelpers.ResetHeight(hit)
@@ -803,6 +877,14 @@ end
 -- Mods: game mods (the host picks) and this player's UI mods, with FAF's checkboxes
 ----------------------------------------------------------------------------
 
+local GAME_MODS_HOST, GAME_MODS_PLAYER = 'Game mods (you pick, for everyone)', "Game mods (the host's choice)"
+local UI_MODS = 'My UI mods (only for me)'
+
+local function GameModsTitle()
+    if C.IsHost() then return GAME_MODS_HOST end
+    return GAME_MODS_PLAYER
+end
+
 local function ModRow(parent)
     local element = OptionRow(parent)
     element.sub = UIUtil.CreateText(element, '', 12, "Arial")
@@ -814,6 +896,52 @@ local function ModRow(parent)
     LayoutHelpers.AtVerticalCenterIn(check, element, -1)
     element.check = check
     return element
+end
+
+-- a mod in the one-column view: its name on the left, what it is in the box, the checkbox at the
+-- end; the list's group titles use the same rows (ModTitle)
+local function LineModRow(parent)
+    local element = LineRow(parent)
+    element.sub = element.value
+    element.sub:SetFont('Arial', 12)
+    LayoutHelpers.AtRightTopIn(element.sub, element, 36, 4)
+    element.rule = Bitmap(element)
+    element.rule:SetSolidColor('ff5c5235')
+    LayoutHelpers.AtLeftIn(element.rule, element, 0)
+    LayoutHelpers.AtRightIn(element.rule, element, 0)
+    LayoutHelpers.AtBottomIn(element.rule, element, 2)
+    LayoutHelpers.SetHeight(element.rule, 1)
+    LayoutHelpers.ResetWidth(element.rule)
+    LayoutHelpers.ResetTop(element.rule)
+    element.rule:DisableHitTest()
+    element.rule:Hide()
+    local check = UIUtil.CreateCheckbox(element, '/CHECKBOX/')
+    LayoutHelpers.SetDimensions(check, 20, 20)
+    LayoutHelpers.AtRightIn(check, element, 4)
+    LayoutHelpers.AtVerticalCenterIn(check, element, -1)
+    element.check = check
+    return element
+end
+
+-- a one-column mod row as a group's title (FAF's title look, a line under it), or back to a mod
+local function ModTitle(el, on)
+    if on then
+        el.bg:SetSolidColor('00000000')
+        el.bg2:Hide()
+        el.check:Hide()
+        el.sub:SetText('')
+        el.text:SetFont(UIUtil.titleFont, 14)
+        el.text:SetColor(UIUtil.fontOverColor)
+        LayoutHelpers.AtHorizontalCenterIn(el.text, el)
+        LayoutHelpers.AtTopIn(el.text, el, 3)
+        el.rule:Show()
+    else
+        el.bg:SetSolidColor('ff333333')
+        el.text:SetFont('Arial', 14)
+        LayoutHelpers.AtLeftTopIn(el.text, el, 6, 2)
+        el.rule:Hide()
+    end
+    el.isTitle = on
 end
 
 local function ModName(uid)
@@ -968,32 +1096,49 @@ local function ToggleMod(uid, on, revert)
     end
 end
 
--- one scrolling column of rows
-local function ModColumn(parent, w, h, title)
+-- one scrolling column of rows: with a head (`title`) and FAF's two-line rows, or (`line`) one-line
+-- rows and the groups' titles in the list (items { header = true, text })
+local function ModColumn(parent, w, h, title, line)
     local col = Group(parent)
     LayoutHelpers.SetDimensions(col, w, h)
-    local head = OptionRow(col)
-    LayoutHelpers.SetWidth(head, w)
-    LayoutHelpers.AtLeftTopIn(head, col, 0, 0)
-    head.text:SetText(title)
-    head.text:SetColor('ffffffff')
-    LayoutHelpers.AtHorizontalCenterIn(head.text, head)
-    LayoutHelpers.AtTopIn(head.text, head, 8)
-    head.value:SetText('')
+    local top = 0
+    if title then
+        local head = OptionRow(col)
+        LayoutHelpers.SetWidth(head, w)
+        LayoutHelpers.AtLeftTopIn(head, col, 0, 0)
+        head.text:SetText(title)
+        head.text:SetColor('ffffffff')
+        LayoutHelpers.AtHorizontalCenterIn(head.text, head)
+        LayoutHelpers.AtTopIn(head.text, head, 8)
+        head.value:SetText('')
+        top = ROW
+    end
 
     local list = Group(col)
-    LayoutHelpers.AtLeftTopIn(list, col, 0, ROW)
-    LayoutHelpers.SetDimensions(list, w - 18, h - ROW)
+    LayoutHelpers.AtLeftTopIn(list, col, 0, top)
+    LayoutHelpers.SetDimensions(list, w - 18, h - top)
     list.top = 0
     list.items = {}
-    local rows = RowGrid(list, w - 18, h - ROW, 1, ModRow)
+    local rows
+    if line then
+        rows = RowGrid(list, w - 18, h - top, 1, LineModRow, LINE)
+    else
+        rows = RowGrid(list, w - 18, h - top, 1, ModRow, ROW)
+    end
     list.rows = rows
 
     list.Render = function(self)
         for i, el in self.rows do
             local item = self.items[i + self.top]
-            if item then
+            if item and item.header then
                 el:Show()
+                ModTitle(el, true)
+                el.text:SetText(item.text)
+            elseif item then
+                el:Show()
+                if el.isTitle then ModTitle(el, false) end
+                -- showing the row showed its title line too
+                if el.rule then el.rule:Hide() end
                 el.text:SetText(item.name)
                 el.text:SetColor(item.problem and 'ff767676' or UIUtil.fontColor)
                 el.sub:SetText(item.sub)
@@ -1040,18 +1185,26 @@ local function ModColumn(parent, w, h, title)
     return col
 end
 
+-- the Mods tab: game mods and UI mods side by side, or (one-column view) one list with both
 local function BuildMods(gui, g)
     local view = Group(gui.optionsPanel)
     LayoutHelpers.AtLeftTopIn(view, gui.optionsPanel, 1, 1)
     local w = g.rw - 2
     local h = g.ph - 64 - g.optTop - 2
     LayoutHelpers.SetDimensions(view, w, h)
-    local gap = 14
-    local colW = Floor((w - gap) / 2)
-    view.game = ModColumn(view, colW, h, C.IsHost() and 'Game mods (you pick, for everyone)' or "Game mods (the host's choice)")
-    LayoutHelpers.AtLeftTopIn(view.game, view, 0, 0)
-    view.ui = ModColumn(view, colW, h, 'My UI mods (only for me)')
-    LayoutHelpers.AtLeftTopIn(view.ui, view, colW + gap, 0)
+    if L.oneCol then
+        view.all = ModColumn(view, w, h, nil, true)
+        LayoutHelpers.AtLeftTopIn(view.all, view, 0, 0)
+        view.lists = { view.all.list }
+    else
+        local gap = 14
+        local colW = Floor((w - gap) / 2)
+        view.game = ModColumn(view, colW, h, GameModsTitle())
+        LayoutHelpers.AtLeftTopIn(view.game, view, 0, 0)
+        view.ui = ModColumn(view, colW, h, UI_MODS)
+        LayoutHelpers.AtLeftTopIn(view.ui, view, colW + gap, 0)
+        view.lists = { view.game.list, view.ui.list }
+    end
     view.OnHide = function(self, hidden)
         if not hidden and L and L.tab ~= 'mods' then return true end
     end
@@ -1073,9 +1226,21 @@ local function RefreshMods()
             data[key] = out
         end
     end
-    view.game.list.items = data.game
-    view.ui.list.items = data.ui
-    for _, col in { view.game.list, view.ui.list } do
+    if view.all then
+        -- both groups under their titles; while searching, a group without a match goes
+        local items = {}
+        for _, part in { { GameModsTitle(), data.game }, { UI_MODS, data.ui } } do
+            if needle == '' or table.getn(part[2]) > 0 then
+                table.insert(items, { header = true, text = part[1] })
+                for _, item in part[2] do table.insert(items, item) end
+            end
+        end
+        view.all.list.items = items
+    else
+        view.game.list.items = data.game
+        view.ui.list.items = data.ui
+    end
+    for _, col in view.lists do
         col.top = math.max(0, math.min(col.top, table.getn(col.items) - table.getn(col.rows)))
         col:Render()
     end
@@ -1227,7 +1392,7 @@ local function SearchBar(gui, g)
     local bar = Bitmap(gui.panel)
     bar:SetSolidColor('FF292828')
     Place(bar, x, g.searchY)
-    LayoutHelpers.SetDimensions(bar, g.pw - 13 - x, 24)
+    LayoutHelpers.SetDimensions(bar, g.pw - 13 - TOGGLE_W - 6 - x, 24)
     local icon = Bitmap(bar, '/textures/ui/common/mods/mod_search.dds')
     LayoutHelpers.SetDimensions(icon, 16, 16)
     LayoutHelpers.AtLeftIn(icon, bar, 5)
@@ -1334,7 +1499,7 @@ local function SearchBar(gui, g)
                 container:CalcVisible()
             end
         else
-            for _, col in { L.modsView.game.list, L.modsView.ui.list } do col.top = 0 end
+            for _, col in L.modsView.lists do col.top = 0 end
             RefreshMods()
         end
     end
@@ -1347,15 +1512,104 @@ local function SearchBar(gui, g)
     end
 end
 
+-- The view toggle right of the search box: two columns (FAF's rows) or one column (one-line
+-- rows), for the options and the Mods tab. The choice is kept for the next lobby.
+local function DrawToggle()
+    for _, btn in L.viewButtons or {} do
+        local on = btn.one == L.oneCol
+        local bg = 'ff292828'
+        if on then bg = 'ff4a4a4a' elseif btn.over then bg = 'ff383838' end
+        btn:SetSolidColor(bg)
+        for _, bar in btn.bars do bar:SetSolidColor(on and 'fff1ecec' or 'ff8a8a8a') end
+    end
+end
+
+local function SetOneColumn(on)
+    on = on and true or false
+    if not L or not L.wide or L.oneCol == on then return end
+    L.oneCol = on
+    local ok, err = pcall(function()
+        import('/lua/user/prefs.lua').SetToCurrentProfile(PREF_ONE_COLUMN, on)
+        SavePreferences()
+    end)
+    if not ok then C.WarnOnce(err) end
+    -- an open editor sits on a row that goes
+    local combo = L.editor
+    L.editor = nil
+    if combo and not IsDestroyed(combo) then combo:Destroy() end
+    Tooltip.DestroyMouseoverDisplay()
+    local gui = C.Up('GUI')
+    OptionGrid(gui, L.g)
+    if L.modsView and not IsDestroyed(L.modsView) then L.modsView:Destroy() end
+    BuildMods(gui, L.g)
+    SelectTab(L.tab or 'options')
+    DrawToggle()
+end
+
+local TOGGLE_TIPS = {
+    [false] = { text = 'Two columns', body = 'Options in two columns, each name above its value. Game mods and UI mods side by side.' },
+    [true] = { text = 'One column', body = 'Options in one column, each name and value on one line. Game mods and UI mods in one list.' },
+}
+
+local function ViewToggle(gui, g)
+    L.viewButtons = {}
+    local x0 = g.pw - 13 - TOGGLE_W
+    for i, one in { false, true } do
+        local btn = Bitmap(gui.panel)
+        btn:SetSolidColor('ff292828')
+        Place(btn, x0 + (i - 1) * 26, g.searchY)
+        LayoutHelpers.SetDimensions(btn, 26, 24)
+        btn.one = one
+        btn.bars = {}
+        -- two columns: two stacks of short lines; one column: long lines
+        for k = 0, 2 do
+            local spans = { { 5, 7 }, { 14, 7 } }
+            if one then spans = { { 5, 16 } } end
+            for _, span in spans do
+                local bar = Bitmap(btn)
+                LayoutHelpers.SetDimensions(bar, span[2], 2)
+                LayoutHelpers.AtLeftTopIn(bar, btn, span[1], 7 + k * 4)
+                bar:DisableHitTest()
+                table.insert(btn.bars, bar)
+            end
+        end
+        local tip = TOGGLE_TIPS[one]
+        btn.HandleEvent = function(self, event)
+            if event.Type == 'MouseEnter' then
+                self.over = true
+                Tooltip.CreateMouseoverDisplay(self, tip, nil, true)
+                DrawToggle()
+            elseif event.Type == 'MouseExit' then
+                self.over = false
+                Tooltip.DestroyMouseoverDisplay()
+                DrawToggle()
+            elseif event.Type == 'ButtonPress' and event.Modifiers and event.Modifiers.Left then
+                local ok, err = pcall(SetOneColumn, self.one)
+                if not ok then C.WarnOnce(err) end
+                return true
+            end
+            return false
+        end
+        table.insert(L.viewButtons, btn)
+    end
+    DrawToggle()
+end
+
 -- The grid in rows: a group's title across both columns, then the group's options in pairs
 -- (left, right) up to the next title, so everything under a title belongs to it. FAF's mods and
--- unit restriction lines share the first row.
+-- unit restriction lines share the first row. The one-column view: an option a row.
 local function GridRows(data)
     local rows, pending = {}, nil
     for i = 1, table.getn(data) do
         local item = data[i]
         if type(item) == 'table' then
-            if item.header then
+            if L.oneCol then
+                if item.header then
+                    table.insert(rows, { title = item })
+                else
+                    table.insert(rows, { left = item })
+                end
+            elseif item.header then
                 if pending then table.insert(rows, { left = pending }) end
                 pending = nil
                 table.insert(rows, { title = item })
@@ -1441,6 +1695,7 @@ local function StyleRows(gui)
             if item and item.mod and item.tooltip ~= 'Lobby_BuildRestrict_Option' and L.wide and C.IsOn() then
                 el.value:SetText('Show the mods')
             end
+            if el.oneLine then LineText(el) end
         end
     end
     if L.wide and L.titles then
@@ -1531,7 +1786,7 @@ end
 
 --- After FAF's CreateUI, with the mod on. `wide` false: only the clickable option rows.
 function Apply(gui)
-    L = { gui = gui, wide = false, tabs = {}, band = {} }
+    L = { gui = gui, wide = false, tabs = {}, band = {}, oneCol = false }
     local g = Geometry(gui)
     if not g then
         for i, el in gui.OptionDisplay or {} do
@@ -1546,6 +1801,9 @@ function Apply(gui)
     end
     L.g = g
     L.wide = true
+    -- the view the player picked last (two columns unless they picked one)
+    local ok, one = pcall(function() return import('/lua/user/prefs.lua').GetFromCurrentProfile(PREF_ONE_COLUMN) end)
+    L.oneCol = ok and one == true
     HookCalcVisible(gui)
     WheelCatcher(gui)
     Band(gui, g)
@@ -1557,6 +1815,7 @@ function Apply(gui)
     Tabs(gui, g)
     ModManagerButton(gui, g)
     SearchBar(gui, g)
+    ViewToggle(gui, g)
     SelectTab('options')
     Refresh()
     LOG(string.format('[NuggetsLobby] wider lobby: %dx%d lobby pixels, panel %dx%d, map %d', Floor(g.sw), Floor(g.sh), g.pw, g.ph, g.map))

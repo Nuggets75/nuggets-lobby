@@ -21,7 +21,8 @@ harness/   FAF's real lobby code on a stand-in engine, under stock Lua 5.1
                   mirror.py copies a tree through it
   t_*.lua         the tests: t_load / t_net / t_opts / t_games / t_edge / t_real (loading,
                   lobby messages, mod options), t_ui2 (the wide layout at 8 screen sizes),
-                  t_groups / t_maps (option groups, map window), t_chessui, t_chessbot,
+                  t_groups / t_maps (option groups, the one-column view, map window),
+                  t_onecol (a lobby opening in the one-column view), t_chessui, t_chessbot,
                   t_bomberui, t_shipsui, t_minesui, t_soloui, t_blocksui (the games' windows,
                   driven by clicks and keys; Dump() renders a screen to PNG with render.py)
   t_fa50.sh       what FA's Lua 5.0 refuses and stock Lua accepts: more than 32 upvalues,

@@ -259,6 +259,111 @@ if wide then
     L.applySearch('')
 end
 
+-- the one-column view: the toggle right of the search box, one-line rows, the Mods tab in one list
+if wide then
+    local c = GUI.OptionContainer
+    local buttons = L.viewButtons or {}
+    Check(table.getn(buttons) == 2 and buttons[1].one == false and buttons[2].one == true, 'two view buttons right of the search box')
+    local bar = L.searchInput and L.searchInput:GetParent()
+    Check(bar and buttons[1].Left() >= bar.Right() and buttons[2].Right() <= GUI.panel.Right(), 'they sit right of the search box, inside the panel')
+    local function Press(ctrl) FA_Mouse(G, math.floor((ctrl.Left() + ctrl.Right()) / 2), math.floor((ctrl.Top() + ctrl.Bottom()) / 2)) FA_RUN(0.1) end
+    Press(buttons[2])
+    Check(L.oneCol == true, 'one column after a click')
+    Check(G.GetPreference('profile.profiles.1.NuggetsLobby_OneColumn') == true, 'the choice is kept')
+    Check(buttons[2]._fc.color == 'ff4a4a4a' and buttons[1]._fc.color ~= 'ff4a4a4a', 'the one-column button is lit')
+    local rows = L.gridRows
+    Check(table.getn(L.cells) == rows and rows >= 11, 'one column of ' .. rows .. ' rows')
+    local cell = L.cells[1]
+    Check(cell.Right() - cell.Left() > 600 * (UISCALE or 1), 'rows across the list (' .. math.floor(cell.Right() - cell.Left()) .. ' px)')
+    local bad, group, seen = {}, nil, 0
+    for top = 0, 6 do
+        c:ScrollSetTop('Vert', top)
+        for r = 1, rows do
+            local it, el = L.view[r], L.cells[r]
+            if not L.titles[r]:IsHidden() then
+                group = L.titleRows[r]
+                if it then table.insert(bad, 'row ' .. r .. ': a title and an option') end
+            elseif it then
+                seen = seen + 1
+                if el.value.Top() ~= el.text.Top() then table.insert(bad, 'row ' .. r .. ': value not on the label\'s line') end
+                if el.value.Left() <= el.text.Right() then table.insert(bad, 'row ' .. r .. ': value over the label') end
+                if el.value.Right() > el.bg2.Right() or el.value.Left() < el.bg2.Left() then table.insert(bad, 'row ' .. r .. ': value outside its box') end
+                if not it.mod and group and it.group ~= group then table.insert(bad, 'row ' .. r .. ' not under its title') end
+            end
+        end
+    end
+    c:ScrollSetTop('Vert', 0)
+    Check(seen > 30 and table.getn(bad) == 0, 'every row: label left, value right on one line, under its title (' .. (bad[1] or seen .. ' rows') .. ')')
+    Check(L.view[1] and L.view[1].mod and not L.titles[2]:IsHidden() and L.titles[2].text._fc.text == 'Game Options', 'mods line, then the Game Options title')
+    local a, b, top, last = c:GetScrollValues('Vert')
+    Check(last - top == rows, 'the scrollbar counts one option a row (' .. b .. ' rows)')
+    -- the host edits an option by clicking its value box
+    local unit = Row('Unit Cap')
+    Check(unit ~= nil and unit.oneLine, 'Unit Cap on a one-line row')
+    if unit then
+        FA_Mouse(G, math.floor(unit.bg2.Left() + 20), math.floor(unit.Top() + 8))
+        FA_RUN(0.1)
+        local combo = L.editor
+        Check(combo ~= nil and math.abs(combo.Left() - unit.bg2.Left()) < 1, 'its choices open on the value box')
+        if combo then
+            combo._list.OnClick(combo._list, 2)
+            FA_RUN(1)
+            local u2 = Row('Unit Cap')
+            Check(u2 and u2.value.Top() == u2.text.Top() and string.find(u2.value._fc.text, '(default)', 1, true) == nil, 'set; the new value on the same line (' .. tostring(u2 and u2.value._fc.text) .. ')')
+        end
+    end
+    -- the wheel over a title and over a row
+    local failed = {}
+    for r = 1, 3 do
+        local y = math.floor(L.cells[r].Top() + 10 * (UISCALE or 1))
+        for _, x in ipairs({ math.floor(L.cells[r].Left() + 30), math.floor((L.cells[r].Left() + L.cells[r].Right()) / 2) }) do
+            c:ScrollSetTop('Vert', 0)
+            FA_MoveMouse(G, 0, 0)
+            FA_MoveMouse(G, x, y)
+            for k = 1, 4 do FA_Wheel(G, -120) end
+            if c.top ~= 4 then table.insert(failed, 'row ' .. r .. ' x ' .. x .. ': ' .. c.top) end
+        end
+    end
+    FA_MoveMouse(G, 0, 0)
+    c:ScrollSetTop('Vert', 0)
+    Check(table.getn(failed) == 0, 'the wheel scrolls over titles and rows (' .. (failed[1] or 'ok') .. ')')
+    -- search
+    L.applySearch('crazy')
+    Check(L.titleRows[1] and L.titleRows[1].text == 'Map Options' and L.view[2] and G.LOC(L.view[2].text) == 'Crazyrush' and not L.view[3], 'search: Map Options, Crazyrush')
+    L.applySearch('')
+    FA_Dump(G, string.format('%dx%d-onecol', W, H))
+    -- the Mods tab: one list, both groups under their titles
+    L.tabs.mods:OnClick({})
+    FA_RUN(0.1)
+    local mv = L.modsView
+    Check(mv.all ~= nil and mv.game == nil, 'Mods tab: one list')
+    local items = mv.all and mv.all.list.items or {}
+    local heads = {}
+    for i, it in ipairs(items) do if it.header then table.insert(heads, it.text .. '@' .. i) end end
+    print('  mods list: ' .. table.concat(heads, ', ') .. ', ' .. table.getn(items) .. ' rows')
+    Check(items[1] and items[1].header and items[1].text == 'Game mods (you pick, for everyone)', 'game mods first, under their title')
+    local uiAt = nil
+    for i, it in ipairs(items) do if it.header and it.text == 'My UI mods (only for me)' then uiAt = i end end
+    Check(uiAt and uiAt > 1 and items[uiAt + 1] and not items[uiAt + 1].header, 'then my UI mods under theirs')
+    local r1 = mv.all and mv.all.list.rows[1]
+    Check(r1 and r1.isTitle and r1.check:IsHidden() and not r1.rule:IsHidden(), 'a title row: no checkbox, a line under it')
+    local r2 = mv.all and mv.all.list.rows[2]
+    Check(r2 and not r2.isTitle and not r2.check:IsHidden() and r2.rule:IsHidden() and r2.text._fc.font == 'Arial', 'a mod row: its checkbox, no line')
+    Check(r2 and r2.check.Top() >= r2.Top() - 1 and r2.check.Bottom() <= r2.Bottom() + 1, 'the checkbox fits the row')
+    L.applySearch('testui')
+    items = mv.all.list.items
+    Check(table.getn(items) == 2 and items[1].text == 'My UI mods (only for me)' and items[2].uid == 'testui-uid', 'mod search: only the UI mods title and the match')
+    L.applySearch('')
+    FA_Dump(G, string.format('%dx%d-onecol-mods', W, H))
+    L.tabs.options:OnClick({})
+    -- back to two columns
+    Press(buttons[1])
+    Check(L.oneCol == false and table.getn(L.cells) == 2 * L.gridRows and L.modsView.game ~= nil, 'back to two columns, the Mods tab side by side')
+    Check(G.GetPreference('profile.profiles.1.NuggetsLobby_OneColumn') == false, 'and that is kept')
+    Check(not c:IsHidden() and L.modsView:IsHidden(), 'the options tab shows')
+    Check(Count(Warnings(P, '[NuggetsLobby]')) == 0, 'no warnings after the switching')
+end
+
 -- another map: its options go, the old map's settings are not shown
 info.GameOptions.ScenarioFile = '/maps/scmp_009/scmp_009_scenario.lua'
 lobby.RefreshOptionDisplayData()
