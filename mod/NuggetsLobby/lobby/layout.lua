@@ -40,7 +40,7 @@ local PREF_ONE_COLUMN = 'NuggetsLobby_OneColumn'   -- true for the one-column vi
 local PREF_VIEW = 'NuggetsLobby_LobbyView'         -- 'two', 'one' or 'small'
 local VIEWS = { 'two', 'one', 'small' }
 local TOGGLE_W = 78      -- the view toggle right of the search box: three buttons of 26
-local FAF_OPT_W = 198    -- FAF's options panel (the 'small' view)
+local SMALL_OPT_W = 250  -- the options in the 'small' view (FAF's panel is 198, a little wider)
 local FAF_CHAT_W = 478   -- FAF's chat and observer panels, 23 px apart
 local FAF_OBS_W = 278
 local GAP = 23
@@ -87,12 +87,13 @@ local function Geometry(gui)
     return g
 end
 
--- the bottom row for the view: chat, observers, options. 'small': the options as FAF makes them
--- (198 wide) at the panel's right edge; chat and observers share the rest as FAF's 478 : 278.
+-- the bottom row for the view: chat, observers, options. 'small': the options a little wider than
+-- FAF makes them (250, FAF 198) at the panel's right edge; chat and observers share the rest as
+-- FAF's 478 : 278.
 local function ViewGeometry(g)
     if L.small then
-        g.rw = FAF_OPT_W
-        g.rx = WIDTH - 13 - FAF_OPT_W
+        g.rw = SMALL_OPT_W
+        g.rx = WIDTH - 13 - SMALL_OPT_W
         local both = g.rx - GAP - 11 - GAP
         g.chatW = Floor(both * FAF_CHAT_W / (FAF_CHAT_W + FAF_OBS_W))
         g.obsW = both - g.chatW
@@ -1652,7 +1653,7 @@ end
 local TOGGLE_TIPS = {
     two = { text = 'Two columns', body = 'Options in two columns, each name above its value. Game mods and UI mods side by side.' },
     one = { text = 'One column', body = 'Options in one column, each name and value on one line. Game mods and UI mods in one list.' },
-    small = { text = 'FAF size', body = 'Options in FAF\'s narrow list at the right, each name above its value. Chat and observers wider.' },
+    small = { text = 'FAF size', body = 'Options in a narrow list at the right (FAF\'s, a little wider), each name above its value. Chat and observers wider.' },
 }
 
 -- the buttons' pictures: two stacks of short lines; long lines; a block (the chat) and a short
