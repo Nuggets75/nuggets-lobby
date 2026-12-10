@@ -85,8 +85,24 @@ function GamePlayer(name)
         NuggetsLobby_MinigamePeers = function() return {} end,
         NuggetsLobby_SendLiarsDice = function() end,
         NuggetsLobby_SendMinigames = function() end,
-        NuggetsLobby_BorrowKeyboard = function(c) P.keyboard = c return true end,
-        NuggetsLobby_ReturnKeyboard = function(c) if P.keyboard == c then P.keyboard = nil end end,
+        -- as the lobby does it (lobby.lua BorrowKeyboard / ReturnKeyboard): while a game has the
+        -- keyboard the chat box does not take it back (P.takeBack false)
+        NuggetsLobby_BorrowKeyboard = function(c)
+            P.keyboard = c
+            P.takeBack = false
+            c:AcquireKeyboardFocus(true)
+            return true
+        end,
+        NuggetsLobby_ReturnKeyboard = function(c, lost)
+            if P.keyboard ~= c then return end
+            P.keyboard = nil
+            P.takeBack = true
+            P.lastLost = lost
+            if not lost then
+                c:AbandonKeyboardFocus()
+                FA_SetKeyboardFocus(G, chatEdit)
+            end
+        end,
     }
     G.__modules['/lua/ui/lobby/lobby.lua'] = lobby
     P.lobby = lobby

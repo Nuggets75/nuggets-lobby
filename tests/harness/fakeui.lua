@@ -175,8 +175,9 @@ function FA_FakeUI(G, W, H)
         return x >= self.Left() and x < self.Right() and y >= self.Top() and y < self.Bottom()
     end
     function C:SetNeedsFrameUpdate(on) self._fc.frameUpdate = on end
-    function C:AcquireKeyboardFocus(all) G.FA_KEYBOARD = self end
-    function C:AbandonKeyboardFocus() if G.FA_KEYBOARD == self then G.FA_KEYBOARD = nil end end
+    -- the engine's one keyboard focus (faf-re MAUI_SetKeyboardFocus)
+    function C:AcquireKeyboardFocus(all) FA_SetKeyboardFocus(G, self) end
+    function C:AbandonKeyboardFocus() if rawget(G, 'FA_KEYBOARD') == self then FA_SetKeyboardFocus(G, nil) end end
     function C:ApplyFunction(fn)
         fn(self)
         for _, child in ipairs(self._fc.children) do child:ApplyFunction(fn) end
@@ -218,6 +219,8 @@ function FA_FakeUI(G, W, H)
     function E:GetMaxChars() return self._fc.max or 200 end
     function E:SetMaxChars(n) self._fc.max = n end
     function E:GetFontHeight() return self._fc.size or 12 end
+    function E:AcquireFocus() FA_SetKeyboardFocus(G, self) end
+    function E:AbandonFocus() if rawget(G, 'FA_KEYBOARD') == self then FA_SetKeyboardFocus(G, nil) end end
 
     local B = moho.bitmap_methods
     function B:SetNewTexture(filename, border)
@@ -427,6 +430,18 @@ function FA_Wheel(G, rotation)
     return Bubble(c, { Type = 'WheelRotation', WheelRotation = rotation, Modifiers = {}, KeyCode = 0 })
 end
 
+-- The engine's keyboard focus (faf-re CMauiControl.cpp MAUI_SetKeyboardFocus): one control
+-- has it; the one that had it is told through OnKeyboardFocusChange ("another control takes
+-- keyboard focus", FA's control.lua), also when the focus goes to nobody.
+function FA_SetKeyboardFocus(G, control)
+    local prev = rawget(G, 'FA_KEYBOARD')
+    rawset(G, 'FA_KEYBOARD', control)
+    if prev and not rawget(prev, '_destroyed') then
+        local fn = prev.OnKeyboardFocusChange
+        if type(fn) == 'function' then fn(prev) end
+    end
+end
+
 function FA_Mouse(G, x, y, etype, rotation)
     local best, bestD, bestId = nil, nil, nil
     for _, c in ipairs(G.FA_CONTROLS) do
@@ -444,6 +459,17 @@ function FA_Mouse(G, x, y, etype, rotation)
     end
     local event = { Type = etype or 'ButtonPress', Modifiers = { Left = true }, MouseX = x, MouseY = y,
                     x = x, y = y, KeyCode = 0, WheelRotation = rotation or 0 }
+    local press = (etype or 'ButtonPress') == 'ButtonPress' or etype == 'ButtonDClick'
+    -- a press on another control: the focused one hears OnLoseKeyboardFocus (CMauiEventMapper);
+    -- an edit box gives the focus up first, any other control keeps it. A press on an edit box
+    -- gives it the focus.
+    local focused = rawget(G, 'FA_KEYBOARD')
+    if press and focused and focused ~= best and not rawget(focused, '_destroyed') then
+        if type(focused.AbandonFocus) == 'function' then focused:AbandonFocus() end
+        local fn = focused.OnLoseKeyboardFocus
+        if type(fn) == 'function' then fn(focused) end
+    end
+    if press and best and type(best.AcquireFocus) == 'function' then best:AcquireFocus() end
     local c = best
     while c do
         local handler = c.HandleEvent

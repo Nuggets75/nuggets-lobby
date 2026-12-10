@@ -62,8 +62,8 @@ local full = CTX.Up('formattedOptions')
 local nonDefault = CTX.Up('nonDefaultFormattedOptions')
 local titles = Titles(full)
 print('  groups: ' .. table.concat(titles, ' | '))
-Check(titles[1] == 'Game Options' and titles[2] == 'Team Options' and titles[3] == 'AI Options',
-    'groups: Game, Team, AI options first')
+Check(titles[1] == 'Team Options' and titles[2] == 'Game Options' and titles[3] == 'AI Options',
+    'groups: Team, Game, AI options first')
 Check(titles[4] == 'testsim' and titles[5] == 'testui', 'then one group per mod in use, by name (testsim, testui), none for mods not in use')
 Check(titles[6] == 'Map Options' and titles[7] == nil, 'the map\'s own options last, as in FAF')
 Check(full[1].mod and not full[1].header, 'FAF\'s mods line stays at the top')
@@ -134,13 +134,13 @@ if wide then
     Check(top == maxTop and last == b and b - top == rows, 'the scrollbar counts the grid\'s rows (' .. b .. ', ' .. top .. '..' .. last .. ')')
     c:ScrollSetTop('Vert', 0)
     Check(L.titles[1]:IsHidden() and L.view[1] and L.view[1].mod, 'first row: FAF\'s mods line')
-    Check(not L.titles[2]:IsHidden() and L.titles[2].text._fc.text == 'Game Options', 'second row: the Game Options title')
+    Check(not L.titles[2]:IsHidden() and L.titles[2].text._fc.text == 'Team Options', 'second row: the Team Options title')
     Check(L.view[3] and L.view[rows + 3] and L.view[3].group == L.view[rows + 3].group, 'its options in pairs, left and right')
 else
     -- FAF's own list: a title row looks like one
     local header = nil
     for i, el in ipairs(GUI.OptionDisplay) do if el.nlHeader then header = el break end end
-    Check(header ~= nil and header.text._fc.text == 'Game Options', 'the first title row is Game Options')
+    Check(header ~= nil and header.text._fc.text == 'Team Options', 'the first title row is Team Options')
     if header then
         Check(header.bg2:IsHidden() and (header.value._fc.text or '') == '', 'title row: no value box')
         if header.hitLabel then
@@ -263,7 +263,7 @@ end
 if wide then
     local c = GUI.OptionContainer
     local buttons = L.viewButtons or {}
-    Check(table.getn(buttons) == 2 and buttons[1].one == false and buttons[2].one == true, 'two view buttons right of the search box')
+    Check(table.getn(buttons) == 3 and buttons[1].view == 'two' and buttons[2].view == 'one' and buttons[3].view == 'small', 'three view buttons right of the search box')
     local bar = L.searchInput and L.searchInput:GetParent()
     Check(bar and buttons[1].Left() >= bar.Right() and buttons[2].Right() <= GUI.panel.Right(), 'they sit right of the search box, inside the panel')
     local function Press(ctrl) FA_Mouse(G, math.floor((ctrl.Left() + ctrl.Right()) / 2), math.floor((ctrl.Top() + ctrl.Bottom()) / 2)) FA_RUN(0.1) end
@@ -278,6 +278,7 @@ if wide then
     local bad, group, seen = {}, nil, 0
     for top = 0, 6 do
         c:ScrollSetTop('Vert', top)
+        group = nil   -- the title of the first rows may be above the visible ones
         for r = 1, rows do
             local it, el = L.view[r], L.cells[r]
             if not L.titles[r]:IsHidden() then
@@ -294,7 +295,7 @@ if wide then
     end
     c:ScrollSetTop('Vert', 0)
     Check(seen > 30 and table.getn(bad) == 0, 'every row: label left, value right on one line, under its title (' .. (bad[1] or seen .. ' rows') .. ')')
-    Check(L.view[1] and L.view[1].mod and not L.titles[2]:IsHidden() and L.titles[2].text._fc.text == 'Game Options', 'mods line, then the Game Options title')
+    Check(L.view[1] and L.view[1].mod and not L.titles[2]:IsHidden() and L.titles[2].text._fc.text == 'Team Options', 'mods line, then the Team Options title')
     local a, b, top, last = c:GetScrollValues('Vert')
     Check(last - top == rows, 'the scrollbar counts one option a row (' .. b .. ' rows)')
     -- the host edits an option by clicking its value box
@@ -356,10 +357,59 @@ if wide then
     L.applySearch('')
     FA_Dump(G, string.format('%dx%d-onecol-mods', W, H))
     L.tabs.options:OnClick({})
+    -- FAF's size: the options in FAF's narrow list at the right, chat and observers wider
+    Press(buttons[3])
+    local s = UISCALE or 1
+    local function Near(a, b) return math.abs(a - b) <= 1.5 end
+    Check(L.small == true and L.oneCol == false and L.viewMode == 'small', 'FAF size after a click')
+    Check(G.GetPreference('profile.profiles.1.NuggetsLobby_LobbyView') == 'small' and G.GetPreference('profile.profiles.1.NuggetsLobby_OneColumn') == false, 'the choice is kept')
+    Check(buttons[3]._fc.color == 'ff4a4a4a' and buttons[2]._fc.color ~= 'ff4a4a4a', 'the FAF-size button is lit')
+    local op, ch, ob = GUI.optionsPanel, GUI.chatPanel, GUI.observerPanel
+    Check(Near(op.Right() - op.Left(), 198 * s) and Near(op.Right(), GUI.panel.Right() - 13 * s), 'the options as wide as FAF makes them, at the right (' .. math.floor(op.Right() - op.Left()) .. ' px)')
+    Check(Near(ch.Left(), GUI.panel.Left() + 11 * s) and ch.Right() - ch.Left() > 700 * s and Near(ob.Left(), ch.Right() + 23 * s) and Near(op.Left(), ob.Right() + 23 * s),
+          'chat and observers fill the rest (chat ' .. math.floor(ch.Right() - ch.Left()) .. ', observers ' .. math.floor(ob.Right() - ob.Left()) .. ' px)')
+    if GUI.AIFillPanel then Check(Near(GUI.AIFillPanel.Right() - GUI.AIFillPanel.Left(), ob.Right() - ob.Left()), 'the AI panel as wide as the observers') end
+    if GUI.chatEdit and GUI.chatBG then Check(Near(GUI.chatEdit.Right() - GUI.chatEdit.Left(), GUI.chatBG.Right() - GUI.chatBG.Left() - 4 * s), 'the chat box as wide as the chat') end
+    if GUI.defaultOptions then
+        Check(GUI.defaultOptions.Left() > ob.Left() + 50 * s, 'the buttons above the observers move to the middle')
+    end
+    rows = L.gridRows
+    Check(table.getn(L.cells) == rows and rows >= 7 and not L.cells[1].oneLine and Near(L.cells[1].Bottom() - L.cells[1].Top(), 36 * s), 'one column of FAF\'s rows (' .. rows .. ')')
+    local badS, groupS, seenS = {}, nil, 0
+    for top = 0, 8 do
+        c:ScrollSetTop('Vert', top)
+        groupS = nil
+        for r = 1, rows do
+            local it, el = L.view[r], L.cells[r]
+            if not L.titles[r]:IsHidden() then
+                groupS = L.titleRows[r]
+                local t = L.titles[r]
+                if t.text.Right() > t.Right() + 1 or t.text.Left() < t.Left() - 1 then table.insert(badS, 'row ' .. r .. ': title wider than the row') end
+            elseif it then
+                seenS = seenS + 1
+                if el.Right() > op.Right() then table.insert(badS, 'row ' .. r .. ' past the panel') end
+                if not it.mod and groupS and it.group ~= groupS then table.insert(badS, 'row ' .. r .. ' not under its title') end
+            end
+        end
+    end
+    c:ScrollSetTop('Vert', 0)
+    Check(seenS > 20 and table.getn(badS) == 0, 'every row in the narrow list, under its title (' .. (badS[1] or seenS .. ' rows') .. ')')
+    Check(L.view[1] and L.view[1].mod and L.titles[2].text._fc.text == 'Team Options', 'mods line, then the Team Options title')
+    FA_Dump(G, string.format('%dx%d-small', W, H))
+    L.tabs.mods:OnClick({})
+    FA_RUN(0.1)
+    mv = L.modsView
+    Check(mv.all ~= nil and mv.game == nil, 'Mods tab: one list')
+    local m1, m2 = mv.all.list.rows[1], mv.all.list.rows[2]
+    Check(m1 and m1.isTitle and not m1.oneLine and m1.check:IsHidden() and not m1.rule:IsHidden(), 'a title row in FAF\'s size')
+    Check(m2 and not m2.isTitle and not m2.check:IsHidden() and m2.rule:IsHidden() and not m2.bg2:IsHidden(), 'a mod row: its checkbox')
+    FA_Dump(G, string.format('%dx%d-small-mods', W, H))
+    L.tabs.options:OnClick({})
     -- back to two columns
     Press(buttons[1])
     Check(L.oneCol == false and table.getn(L.cells) == 2 * L.gridRows and L.modsView.game ~= nil, 'back to two columns, the Mods tab side by side')
-    Check(G.GetPreference('profile.profiles.1.NuggetsLobby_OneColumn') == false, 'and that is kept')
+    Check(G.GetPreference('profile.profiles.1.NuggetsLobby_OneColumn') == false and G.GetPreference('profile.profiles.1.NuggetsLobby_LobbyView') == 'two', 'and that is kept')
+    Check(Near(GUI.optionsPanel.Left(), GUI.panel.Left() + 813 * s) and Near(GUI.chatPanel.Right() - GUI.chatPanel.Left(), 478 * s) and Near(GUI.observerPanel.Left(), GUI.panel.Left() + 512 * s), 'chat, observers and options where they were')
     Check(not c:IsHidden() and L.modsView:IsHidden(), 'the options tab shows')
     Check(Count(Warnings(P, '[NuggetsLobby]')) == 0, 'no warnings after the switching')
 end

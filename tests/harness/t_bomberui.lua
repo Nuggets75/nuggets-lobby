@@ -78,6 +78,12 @@ Run(2.5)
 local W = Svc(B).world
 Check(W and W.phase == 'play', 'playing: ' .. tostring(W and W.phase))
 Check(B.keyboard ~= nil, 'Bob has the keyboard')
+-- a click into the chat box ends the loan (the chat box takes the keyboard back again); a click
+-- on the arena takes it again
+FA_SetKeyboardFocus(B.G, B.gui.chatEdit)
+Check(B.keyboard == nil and B.takeBack == true and B.lastLost == true, 'a click into the chat ends the loan')
+ClickCtrl(B, Win(B).hit)
+Check(B.keyboard == Win(B).hit and B.takeBack == false, 'a click on the arena takes it again')
 -- Bob walks: try each direction a bit, drop a bomb
 local startX, startY = W.me.x, W.me.y
 -- the engine's key codes for the arrows: right, down, left, up

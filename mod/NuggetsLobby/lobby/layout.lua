@@ -6,10 +6,11 @@
 -- taller). Next to the slots the map (bigger than FAF's) and right of it the map's numbers and
 -- Game Options / Mods / Unit Restrictions; below the slots, next to the observers, the game
 -- options with Hide default options, a search box and the view toggle above them: two columns
--- of FAF's rows (the label above the value), or one column with label and value on one line
--- (the toggle's choice is kept). The Mods tab follows the toggle: game mods and UI mods side by
--- side, or one list with both. Patchnotes, the host's map button and Presets sit next to each
--- other in the bottom bar. The random map button is gone.
+-- of FAF's rows (the label above the value), or one column with label and value on one line, or
+-- FAF's own size: the options in FAF's narrow list at the right, chat and observers wider so they
+-- fill the rest (the toggle's choice is kept). The Mods tab follows the toggle: game mods and UI
+-- mods side by side, or one list with both. Patchnotes, the host's map button and Presets sit
+-- next to each other in the bottom bar. The random map button is gone.
 --
 -- Also (any screen size): the host changes a game option by clicking its row; the option list's
 -- groups (lobby.lua) get titles: across the whole width, with the group's options below it.
@@ -35,8 +36,14 @@ local EDGE = 17          -- rows of lobby.dds that are the top / bottom edge
 local ROW = 36           -- height of one of FAF's option rows
 local LINE = 24          -- height of a one-line row (the one-column view)
 local LINE_SPLIT = 0.58  -- where a one-line row's value box starts (share of the row's width)
-local PREF_ONE_COLUMN = 'NuggetsLobby_OneColumn'
-local TOGGLE_W = 52      -- the view toggle right of the search box: two buttons of 26
+local PREF_ONE_COLUMN = 'NuggetsLobby_OneColumn'   -- true for the one-column view (older builds)
+local PREF_VIEW = 'NuggetsLobby_LobbyView'         -- 'two', 'one' or 'small'
+local VIEWS = { 'two', 'one', 'small' }
+local TOGGLE_W = 78      -- the view toggle right of the search box: three buttons of 26
+local FAF_OPT_W = 198    -- FAF's options panel (the 'small' view)
+local FAF_CHAT_W = 478   -- FAF's chat and observer panels, 23 px apart
+local FAF_OBS_W = 278
+local GAP = 23
 
 local WIDTH = 1560       -- the panel (FAF: 1024 x 768)
 local HEIGHT = 832
@@ -76,7 +83,25 @@ local function Geometry(gui)
     g.searchY = g.optTop - 34                  -- Hide default options and the search box above
                                                -- the options, under the map
     g.rw = WIDTH - 13 - RX
+    g.chatW, g.obsX, g.obsW = FAF_CHAT_W, 512, FAF_OBS_W
     return g
+end
+
+-- the bottom row for the view: chat, observers, options. 'small': the options as FAF makes them
+-- (198 wide) at the panel's right edge; chat and observers share the rest as FAF's 478 : 278.
+local function ViewGeometry(g)
+    if L.small then
+        g.rw = FAF_OPT_W
+        g.rx = WIDTH - 13 - FAF_OPT_W
+        local both = g.rx - GAP - 11 - GAP
+        g.chatW = Floor(both * FAF_CHAT_W / (FAF_CHAT_W + FAF_OBS_W))
+        g.obsW = both - g.chatW
+        g.obsX = 11 + g.chatW + GAP
+    else
+        g.rx = RX
+        g.rw = WIDTH - 13 - RX
+        g.chatW, g.obsX, g.obsW = FAF_CHAT_W, 512, FAF_OBS_W
+    end
 end
 
 ----------------------------------------------------------------------------
@@ -218,6 +243,32 @@ end
 -- The map, its details, and the bottom bar
 ----------------------------------------------------------------------------
 
+-- chat, observers and options for the view (ViewGeometry); again when the view is switched
+local function Bottom(gui, g)
+    local panel = gui.panel
+    -- chat and observers: FAF's places, down to the panel's bottom
+    local bottom = g.ph - 64
+    LayoutHelpers.SetDimensions(gui.chatPanel, g.chatW, bottom - 459)
+    -- FAF sets the chat's edit box to a fixed width once
+    if gui.chatEdit and gui.chatBG then
+        local chatBG = gui.chatBG
+        gui.chatEdit.Width:Set(function() return chatBG.Width() - LayoutHelpers.ScaleNumber(4) end)
+    end
+    local obsTop = C.IsHost() and 620 or 498
+    LayoutHelpers.AtLeftTopIn(gui.observerPanel, panel, g.obsX, obsTop)
+    LayoutHelpers.SetDimensions(gui.observerPanel, g.obsW, bottom - obsTop)
+    -- the host's AI panel as wide as the observers, FAF's buttons above them in the middle
+    if gui.AIFillPanel then LayoutHelpers.SetWidth(gui.AIFillPanel, g.obsW) end
+    if gui.defaultOptions then
+        LayoutHelpers.AtLeftTopIn(gui.defaultOptions, gui.observerPanel, 11 + Floor((g.obsW - FAF_OBS_W) / 2), -94)
+    end
+    if gui.chatDisplay then gui.chatDisplay:ReflowLines() end
+
+    -- the options below the map, down to FAF's bottom (the chat's)
+    LayoutHelpers.AtLeftTopIn(gui.optionsPanel, panel, g.rx, g.optTop)
+    LayoutHelpers.SetDimensions(gui.optionsPanel, g.rw, g.ph - 64 - g.optTop)
+end
+
 local function MapAndBar(gui, g)
     local panel = gui.panel
     local S = g.map
@@ -230,20 +281,9 @@ local function MapAndBar(gui, g)
         LayoutHelpers.SetDimensions(view, S + 2, S + 2)
         if view.mapPreview then LayoutHelpers.SetDimensions(view.mapPreview, S + 2, S + 2) end
     end
-    -- chat and observers: FAF's places, down to the panel's bottom
-    local bottom = g.ph - 64
-    LayoutHelpers.SetDimensions(gui.chatPanel, 478, bottom - 459)
-    local obsTop = C.IsHost() and 620 or 498
-    LayoutHelpers.AtLeftTopIn(gui.observerPanel, panel, 512, obsTop)
-    LayoutHelpers.SetHeight(gui.observerPanel, bottom - obsTop)
-    if gui.chatDisplay then gui.chatDisplay:ReflowLines() end
-
     if gui.randMap then gui.randMap:Hide() end
     if gui.autoTeams and gui.defaultOptions then LayoutHelpers.RightOf(gui.autoTeams, gui.defaultOptions, -19) end
-
-    -- the options below the map, as wide as the panel allows, down to FAF's bottom (the chat's)
-    LayoutHelpers.AtLeftTopIn(gui.optionsPanel, panel, g.rx, g.optTop)
-    LayoutHelpers.SetDimensions(gui.optionsPanel, g.rw, g.ph - 64 - g.optTop)
+    Bottom(gui, g)
 
     -- the bottom bar: Patchnotes (or Briefing), the host's map button (FAF's Options button,
     -- which opens the map window) or a player's Mod Manager, Presets / Unit Manager
@@ -486,6 +526,25 @@ local function WheelCatcher(gui)
     container.NuggetsWheel = catcher
 end
 
+-- a group's title in `text` (FAF's title font) within `row`: 14 px, 12 when that is too wide (a
+-- long mod name in FAF's narrow list), cut with ... when even that is
+local function FitTitle(text, row, s)
+    local maxW = row.Width() - LayoutHelpers.ScaleNumber(8)
+    local size = 14
+    text:SetFont(UIUtil.titleFont, 14)
+    if text:GetStringAdvance(s) > maxW then
+        size = 12
+        text:SetFont(UIUtil.titleFont, 12)
+    end
+    local shown = s
+    local n = string.len(s)
+    while n > 1 and text:GetStringAdvance(shown) > maxW do
+        n = n - 1
+        shown = string.sub(s, 1, n) .. '...'
+    end
+    text:SetText(shown)
+end
+
 -- a group's title across the list: FAF's title look (as in its Game Options window), a line
 -- under it; rows `rowH` high
 local function TitleRow(container, w, r, rowH)
@@ -511,8 +570,8 @@ local function TitleRow(container, w, r, rowH)
     return t
 end
 
--- the option rows: two columns of FAF's rows, or one column of one-line rows (L.oneCol); called
--- again when the view is switched
+-- the option rows: two columns of FAF's rows, one column of one-line rows (L.oneCol), or one
+-- column of FAF's rows (L.small, FAF's own list); called again when the view is switched
 local function OptionGrid(gui, g)
     local container = gui.OptionContainer
     if not container or type(gui.OptionDisplay) ~= 'table' then return end
@@ -529,6 +588,8 @@ local function OptionGrid(gui, g)
     if L.oneCol then
         rowH = LINE
         list, rows = RowGrid(container, w, h, 1, LineRow, LINE)
+    elseif L.small then
+        list, rows = RowGrid(container, w, h, 1, OptionRow, ROW)
     else
         list, rows = RowGrid(container, w, h, 2, OptionRow, ROW)
     end
@@ -895,6 +956,17 @@ local function ModRow(parent)
     LayoutHelpers.AtRightIn(check, element, 2)
     LayoutHelpers.AtVerticalCenterIn(check, element, -1)
     element.check = check
+    -- for a group's title (the FAF-size view's one list)
+    element.rule = Bitmap(element)
+    element.rule:SetSolidColor('ff5c5235')
+    LayoutHelpers.AtLeftIn(element.rule, element, 0)
+    LayoutHelpers.AtRightIn(element.rule, element, 0)
+    LayoutHelpers.AtBottomIn(element.rule, element, 5)
+    LayoutHelpers.SetHeight(element.rule, 1)
+    LayoutHelpers.ResetWidth(element.rule)
+    LayoutHelpers.ResetTop(element.rule)
+    element.rule:DisableHitTest()
+    element.rule:Hide()
     return element
 end
 
@@ -923,7 +995,8 @@ local function LineModRow(parent)
     return element
 end
 
--- a one-column mod row as a group's title (FAF's title look, a line under it), or back to a mod
+-- a mod row of a one-list view as a group's title (FAF's title look, a line under it), or back
+-- to a mod
 local function ModTitle(el, on)
     if on then
         el.bg:SetSolidColor('00000000')
@@ -933,12 +1006,16 @@ local function ModTitle(el, on)
         el.text:SetFont(UIUtil.titleFont, 14)
         el.text:SetColor(UIUtil.fontOverColor)
         LayoutHelpers.AtHorizontalCenterIn(el.text, el)
-        LayoutHelpers.AtTopIn(el.text, el, 3)
+        LayoutHelpers.AtTopIn(el.text, el, el.oneLine and 3 or 11)
         el.rule:Show()
     else
         el.bg:SetSolidColor('ff333333')
         el.text:SetFont('Arial', 14)
-        LayoutHelpers.AtLeftTopIn(el.text, el, 6, 2)
+        if el.oneLine then
+            LayoutHelpers.AtLeftTopIn(el.text, el, 6, 2)
+        else
+            LayoutHelpers.AtLeftTopIn(el.text, el, 5, 0)
+        end
         el.rule:Hide()
     end
     el.isTitle = on
@@ -1133,7 +1210,7 @@ local function ModColumn(parent, w, h, title, line)
             if item and item.header then
                 el:Show()
                 ModTitle(el, true)
-                el.text:SetText(item.text)
+                FitTitle(el.text, el, item.text)
             elseif item then
                 el:Show()
                 if el.isTitle then ModTitle(el, false) end
@@ -1185,15 +1262,16 @@ local function ModColumn(parent, w, h, title, line)
     return col
 end
 
--- the Mods tab: game mods and UI mods side by side, or (one-column view) one list with both
+-- the Mods tab: game mods and UI mods side by side, or (one-column and FAF-size views) one list
+-- with both
 local function BuildMods(gui, g)
     local view = Group(gui.optionsPanel)
     LayoutHelpers.AtLeftTopIn(view, gui.optionsPanel, 1, 1)
     local w = g.rw - 2
     local h = g.ph - 64 - g.optTop - 2
     LayoutHelpers.SetDimensions(view, w, h)
-    if L.oneCol then
-        view.all = ModColumn(view, w, h, nil, true)
+    if L.oneCol or L.small then
+        view.all = ModColumn(view, w, h, nil, L.oneCol)
         LayoutHelpers.AtLeftTopIn(view.all, view, 0, 0)
         view.lists = { view.all.list }
     else
@@ -1516,7 +1594,7 @@ end
 -- rows), for the options and the Mods tab. The choice is kept for the next lobby.
 local function DrawToggle()
     for _, btn in L.viewButtons or {} do
-        local on = btn.one == L.oneCol
+        local on = btn.view == L.viewMode
         local bg = 'ff292828'
         if on then bg = 'ff4a4a4a' elseif btn.over then bg = 'ff383838' end
         btn:SetSolidColor(bg)
@@ -1524,12 +1602,35 @@ local function DrawToggle()
     end
 end
 
-local function SetOneColumn(on)
-    on = on and true or false
-    if not L or not L.wide or L.oneCol == on then return end
-    L.oneCol = on
+local function UseView(view)
+    L.viewMode = view
+    L.oneCol = view == 'one'
+    L.small = view == 'small'
+end
+
+-- the view the player picked last ('two' unless they picked another; older builds kept only
+-- whether it was one column)
+local function SavedView()
+    local view, one
+    pcall(function()
+        local prefs = import('/lua/user/prefs.lua')
+        view = prefs.GetFromCurrentProfile(PREF_VIEW)
+        one = prefs.GetFromCurrentProfile(PREF_ONE_COLUMN)
+    end)
+    for _, v in VIEWS do
+        if view == v then return v end
+    end
+    if one == true then return 'one' end
+    return 'two'
+end
+
+local function SetView(view)
+    if not L or not L.wide or L.viewMode == view then return end
+    UseView(view)
     local ok, err = pcall(function()
-        import('/lua/user/prefs.lua').SetToCurrentProfile(PREF_ONE_COLUMN, on)
+        local prefs = import('/lua/user/prefs.lua')
+        prefs.SetToCurrentProfile(PREF_VIEW, view)
+        prefs.SetToCurrentProfile(PREF_ONE_COLUMN, view == 'one')
         SavePreferences()
     end)
     if not ok then C.WarnOnce(err) end
@@ -1539,6 +1640,8 @@ local function SetOneColumn(on)
     if combo and not IsDestroyed(combo) then combo:Destroy() end
     Tooltip.DestroyMouseoverDisplay()
     local gui = C.Up('GUI')
+    ViewGeometry(L.g)
+    Bottom(gui, L.g)
     OptionGrid(gui, L.g)
     if L.modsView and not IsDestroyed(L.modsView) then L.modsView:Destroy() end
     BuildMods(gui, L.g)
@@ -1547,25 +1650,31 @@ local function SetOneColumn(on)
 end
 
 local TOGGLE_TIPS = {
-    [false] = { text = 'Two columns', body = 'Options in two columns, each name above its value. Game mods and UI mods side by side.' },
-    [true] = { text = 'One column', body = 'Options in one column, each name and value on one line. Game mods and UI mods in one list.' },
+    two = { text = 'Two columns', body = 'Options in two columns, each name above its value. Game mods and UI mods side by side.' },
+    one = { text = 'One column', body = 'Options in one column, each name and value on one line. Game mods and UI mods in one list.' },
+    small = { text = 'FAF size', body = 'Options in FAF\'s narrow list at the right, each name above its value. Chat and observers wider.' },
+}
+
+-- the buttons' pictures: two stacks of short lines; long lines; a block (the chat) and a short
+-- stack at the right
+local TOGGLE_BARS = {
+    two = { { 5, 7 }, { 14, 7 } },
+    one = { { 5, 16 } },
+    small = { { 15, 6 } },
 }
 
 local function ViewToggle(gui, g)
     L.viewButtons = {}
     local x0 = g.pw - 13 - TOGGLE_W
-    for i, one in { false, true } do
+    for i, view in VIEWS do
         local btn = Bitmap(gui.panel)
         btn:SetSolidColor('ff292828')
         Place(btn, x0 + (i - 1) * 26, g.searchY)
         LayoutHelpers.SetDimensions(btn, 26, 24)
-        btn.one = one
+        btn.view = view
         btn.bars = {}
-        -- two columns: two stacks of short lines; one column: long lines
         for k = 0, 2 do
-            local spans = { { 5, 7 }, { 14, 7 } }
-            if one then spans = { { 5, 16 } } end
-            for _, span in spans do
+            for _, span in TOGGLE_BARS[view] do
                 local bar = Bitmap(btn)
                 LayoutHelpers.SetDimensions(bar, span[2], 2)
                 LayoutHelpers.AtLeftTopIn(bar, btn, span[1], 7 + k * 4)
@@ -1573,7 +1682,14 @@ local function ViewToggle(gui, g)
                 table.insert(btn.bars, bar)
             end
         end
-        local tip = TOGGLE_TIPS[one]
+        if view == 'small' then
+            local block = Bitmap(btn)
+            LayoutHelpers.SetDimensions(block, 7, 10)
+            LayoutHelpers.AtLeftTopIn(block, btn, 5, 7)
+            block:DisableHitTest()
+            table.insert(btn.bars, block)
+        end
+        local tip = TOGGLE_TIPS[view]
         btn.HandleEvent = function(self, event)
             if event.Type == 'MouseEnter' then
                 self.over = true
@@ -1584,7 +1700,7 @@ local function ViewToggle(gui, g)
                 Tooltip.DestroyMouseoverDisplay()
                 DrawToggle()
             elseif event.Type == 'ButtonPress' and event.Modifiers and event.Modifiers.Left then
-                local ok, err = pcall(SetOneColumn, self.one)
+                local ok, err = pcall(SetView, self.view)
                 if not ok then C.WarnOnce(err) end
                 return true
             end
@@ -1597,13 +1713,13 @@ end
 
 -- The grid in rows: a group's title across both columns, then the group's options in pairs
 -- (left, right) up to the next title, so everything under a title belongs to it. FAF's mods and
--- unit restriction lines share the first row. The one-column view: an option a row.
+-- unit restriction lines share the first row. The one-column and FAF-size views: an option a row.
 local function GridRows(data)
     local rows, pending = {}, nil
     for i = 1, table.getn(data) do
         local item = data[i]
         if type(item) == 'table' then
-            if L.oneCol then
+            if L.oneCol or L.small then
                 if item.header then
                     table.insert(rows, { title = item })
                 else
@@ -1675,7 +1791,8 @@ local function StyleRows(gui)
         local item = RowItem(i)
         if item and item.header then
             el.value:SetText('')
-            el.text:SetFont(UIUtil.titleFont, 14)
+            -- (FAF's narrow list: a long mod name gets smaller or cut)
+            FitTitle(el.text, el, (string.gsub(LOC(item.text), '%%%%', '%%')))
             el.text:SetColor(UIUtil.fontOverColor)
             LayoutHelpers.AtHorizontalCenterIn(el.text, el)
             LayoutHelpers.AtTopIn(el.text, el, 11)
@@ -1703,7 +1820,7 @@ local function StyleRows(gui)
             local header = L.view and L.titleRows and L.titleRows[r]
             if header then
                 -- the list's text is for FAF's LOCF: a doubled % is one
-                t.text:SetText((string.gsub(LOC(header.text), '%%%%', '%%')))
+                FitTitle(t.text, t, (string.gsub(LOC(header.text), '%%%%', '%%')))
                 t:Show()
             else
                 t:Hide()
@@ -1786,7 +1903,7 @@ end
 
 --- After FAF's CreateUI, with the mod on. `wide` false: only the clickable option rows.
 function Apply(gui)
-    L = { gui = gui, wide = false, tabs = {}, band = {}, oneCol = false }
+    L = { gui = gui, wide = false, tabs = {}, band = {}, viewMode = 'two', oneCol = false, small = false }
     local g = Geometry(gui)
     if not g then
         for i, el in gui.OptionDisplay or {} do
@@ -1801,9 +1918,8 @@ function Apply(gui)
     end
     L.g = g
     L.wide = true
-    -- the view the player picked last (two columns unless they picked one)
-    local ok, one = pcall(function() return import('/lua/user/prefs.lua').GetFromCurrentProfile(PREF_ONE_COLUMN) end)
-    L.oneCol = ok and one == true
+    UseView(SavedView())
+    ViewGeometry(g)
     HookCalcVisible(gui)
     WheelCatcher(gui)
     Band(gui, g)

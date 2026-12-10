@@ -28,6 +28,13 @@ Dump(A, 'snake-ready')
 ClickCtrl(A, w.hit)
 Run(0.1)
 Check(w.state == 'running' and A.keyboard == w.hit, 'a click starts it and borrows the keyboard')
+-- a click into the chat box: Snake pauses and ends the loan (the chat box takes the keyboard
+-- back again); a click on the board goes on
+FA_SetKeyboardFocus(A.G, A.gui.chatEdit)
+Check(w.state == 'paused' and A.keyboard == nil and A.takeBack == true and A.lastLost == true, 'a click into the chat: paused, the loan ends')
+ClickCtrl(A, w.hit)
+Run(0.1)
+Check(w.state == 'running' and A.keyboard == w.hit and A.takeBack == false, 'a click on the board goes on with the keyboard')
 -- grow it: apples straight ahead, then a turn down (engine key code) and more apples
 local function FeedAhead(n)
     for k = 1, n do
@@ -92,6 +99,10 @@ end
 local i1 = empty[1]
 Click(A, CellXY(i1))
 Check(s.selected == i1 and A.keyboard == s.hit, 'square picked, keyboard borrowed')
+FA_SetKeyboardFocus(A.G, A.gui.chatEdit)
+Check(A.keyboard == nil and A.takeBack == true and A.lastLost == true, 'a click into the chat ends the loan')
+Click(A, CellXY(i1))
+Check(s.selected == i1 and A.keyboard == s.hit, 'the square again: keyboard borrowed')
 ClickCtrl(A, s.pad[s.solution[i1]])
 Check(s.grid[i1] == s.solution[i1], 'number from the pad')
 -- notes by keyboard

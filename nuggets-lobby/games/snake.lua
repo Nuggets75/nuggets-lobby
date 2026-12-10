@@ -199,12 +199,13 @@ local function TakeKeyboard()
     end
 end
 
-local function GiveKeyboard()
+-- `lost`: another control has taken it already (OnKeyboardFocusChange)
+local function GiveKeyboard(lost)
     if not win or not win.hasKeys then return end
     win.hasKeys = false
     local fn = LobbyFn('NuggetsLobby_ReturnKeyboard')
     if fn then
-        local ok, err = pcall(fn, win.hit)
+        local ok, err = pcall(fn, win.hit, lost)
         if not ok then WARN('NuggetsLobby: Snake could not return the keyboard: ' .. tostring(err)) end
     end
 end
@@ -560,14 +561,18 @@ Build = function(parent)
         end
         return false
     end
-    hit.OnLoseKeyboardFocus = function(self)
-        -- the chat took the keyboard back (a click into it): pause, the arrows no longer reach us
-        if win and win.hit == self then
-            win.hasKeys = false
+    -- Another control took the keyboard: a click into the chat box (or a search box). The
+    -- borrow ends there, so the lobby gets it back as lost (the chat box takes it back again
+    -- whenever it loses it; without this it stayed switched off). A click on anything else only
+    -- calls OnLoseKeyboardFocus and leaves the field the keyboard (FA's control.lua).
+    -- (pause: the arrows no longer reach us)
+    hit.OnKeyboardFocusChange = function(self)
+        if win and win.hit == self and win.hasKeys then
             if win.state == 'running' and not win.mouseSteer then
                 win.state = 'paused'
                 ShowOverlay()
             end
+            GiveKeyboard(true)
         end
     end
     hit.OnFrame = function(self, delta)

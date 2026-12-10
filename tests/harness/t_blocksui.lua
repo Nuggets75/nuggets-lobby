@@ -243,6 +243,21 @@ local gb = Svc(B):Game()
 Tap(B, 316); Tap(B, 32)
 Run(0.5)
 Check(gb.pieces >= 1, 'Bob drops a piece')
+-- Bob clicks into the chat box (another control takes the keyboard): the loan ends, so the
+-- chat box takes the keyboard back again whenever it loses it (it stayed off: no chat after a
+-- match until clicking into the box, and lost again on the next click)
+FA_SetKeyboardFocus(B.G, B.gui.chatEdit)
+Check(B.keyboard == nil and B.takeBack == true and B.lastLost == true and not Win(B).hasKeys,
+      'a click into the chat ends the loan')
+Run(0.5)
+Check(B.keyboard == nil, 'the round does not take the keyboard again by itself')
+ClickCtrl(B, Win(B).hit)
+Check(B.keyboard == Win(B).hit and B.takeBack == false and rawget(B.G, 'FA_KEYBOARD') == Win(B).hit, 'a click on the field takes it again')
+-- a click on anything else (the volume) leaves the field the keyboard (the engine only tells it)
+local bvs = Win(B).volumeSlider
+FA_Mouse(B.G, bvs.bar.Left() + 10, math.floor((bvs.hit.Top() + bvs.hit.Bottom()) / 2))
+DragTo(B, bvs.bar.Left() + 10, math.floor((bvs.hit.Top() + bvs.hit.Bottom()) / 2))
+Check(B.keyboard == Win(B).hit and rawget(B.G, 'FA_KEYBOARD') == Win(B).hit, 'a click on the volume keeps the keyboard with the field')
 Run(0.5)
 local M = Svc(A).host.M
 Check(M.boards[2] ~= string.rep('.', 220), "the host has Bob's field")
@@ -273,7 +288,7 @@ Check(Svc(A).host.M.phase == 'over', 'match over after ' .. guard .. ' s')
 Run(1)
 Check(Svc(B).view.phase == 'over' and Svc(Cc).view.phase == 'over', 'everyone sees the end')
 Check(not Win(B).room.group:IsHidden(), 'Bob sees the room again')
-Check(B.keyboard == nil, 'Bob has his chat keyboard back')
+Check(B.keyboard == nil and B.takeBack == true, 'Bob has his chat keyboard back')
 Check(Win(B).musicCue == nil, 'no music after the match')
 Dump(B, 'blocks-over-b')
 -- a new match, Bob leaves in it
@@ -290,6 +305,7 @@ Check(yes ~= nil, 'leave asks first')
 if yes then ClickCtrl(B, yes) end
 Run(1)
 Check(Svc(B).at == nil and Win(B) == nil, 'Bob is out of the room')
+Check(B.keyboard == nil and B.takeBack == true and rawget(B.G, 'FA_KEYBOARD') == B.gui.chatEdit, 'Bob can chat after leaving')
 Check(Svc(A).host.M.out[2] == true, 'the host has Bob out')
 for _, P in ipairs({ A, B, Cc }) do
     for _, l in ipairs(Errors(P)) do print('  ' .. P.name .. ' ' .. string.sub(l, 1, 300)) end

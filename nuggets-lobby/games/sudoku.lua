@@ -229,12 +229,13 @@ local function TakeKeyboard()
     end
 end
 
-local function GiveKeyboard()
+-- `lost`: another control has taken it already (OnKeyboardFocusChange)
+local function GiveKeyboard(lost)
     if not win or not win.hasKeys then return end
     win.hasKeys = false
     local fn = LobbyFn('NuggetsLobby_ReturnKeyboard')
     if fn then
-        local ok, err = pcall(fn, win.hit)
+        local ok, err = pcall(fn, win.hit, lost)
         if not ok then WARN('NuggetsLobby: Sudoku could not return the keyboard: ' .. tostring(err)) end
     end
 end
@@ -730,8 +731,12 @@ local function BuildBoard(body)
         end
         return false
     end
-    hit.OnLoseKeyboardFocus = function(self)
-        if win and win.hit == self then win.hasKeys = false end
+    -- Another control took the keyboard: a click into the chat box (or a search box). The
+    -- borrow ends there, so the lobby gets it back as lost (the chat box takes it back again
+    -- whenever it loses it; without this it stayed switched off). A click on anything else only
+    -- calls OnLoseKeyboardFocus and leaves the field the keyboard (FA's control.lua).
+    hit.OnKeyboardFocusChange = function(self)
+        if win and win.hit == self and win.hasKeys then GiveKeyboard(true) end
     end
     local oldOnDestroy = hit.OnDestroy
     hit.OnDestroy = function(self)

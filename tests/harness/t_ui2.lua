@@ -41,8 +41,13 @@ local info = GetLobbyLocal(lobby, 'gameInfo')
 if HOST then
     -- 1. click "Unit Cap" in the options, pick another value
     local row = nil
-    for _, el in ipairs(GUI.OptionDisplay) do
-        if el.text._fc.text == 'Unit Cap' then row = el end
+    -- (below the Team Options: scrolled to in a short list)
+    for step = 0, 12 do
+        for _, el in ipairs(GUI.OptionDisplay) do
+            if el.text._fc.text == 'Unit Cap' and not el._fc.hidden then row = el end
+        end
+        if row then break end
+        GUI.OptionContainer:ScrollLines(nil, 1)
     end
     Check(row ~= nil, 'Unit Cap row shown')
     local before = info.GameOptions.UnitCap

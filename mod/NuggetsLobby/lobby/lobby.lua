@@ -435,8 +435,9 @@ local function GroupedOptions(scenarioInfo, flat)
             end
         end
     end
-    AddGroup(LOC('<LOC uilobby_0002>Game Options'), rawget(lists, 'globalOpts'))
+    -- Team Options above Game Options (Nuggets' call; FAF lists them the other way round)
     AddGroup(LOC('<LOC uilobby_0001>Team Options'), rawget(lists, 'teamOptions'))
+    AddGroup(LOC('<LOC uilobby_0002>Game Options'), rawget(lists, 'globalOpts'))
     -- the AI options: the base game's in one group, each mod's in its own
     local full = rawget(lists, 'AIOpts') or {}
     local visible = VisibleOptions(full)
@@ -679,6 +680,9 @@ end
 -- The lobby keeps the keyboard on its chat box: when the box loses it, it takes it straight
 -- back. A game borrows it while it is played (a Snake run, a Blast Arena round): the box's
 -- take-back is switched off, `control` takes the keyboard, and returning restores both.
+-- A game returns it with `lost` when another control took it (a click into the chat box or a
+-- search box: the game's OnKeyboardFocusChange): the box's take-back comes back, the keyboard
+-- stays where it went.
 ----------------------------------------------------------------------------
 
 local function KeyboardState()
@@ -710,11 +714,11 @@ local function BorrowKeyboard(control)
     return true
 end
 
-local function ReturnKeyboard(control)
+local function ReturnKeyboard(control, lost)
     local state = KeyboardState()
     if state.control == nil or state.control ~= control then return end
     state.control = nil
-    if not IsDestroyed(control) then
+    if not lost and not IsDestroyed(control) then
         if Callable(control.AbandonFocus) then
             control:AbandonFocus()
         else
@@ -723,7 +727,7 @@ local function ReturnKeyboard(control)
     end
     if state.chat ~= nil and not IsDestroyed(state.chat) then
         state.chat.OnLoseKeyboardFocus = state.handler
-        state.chat:AcquireFocus()
+        if not lost then state.chat:AcquireFocus() end
     end
     state.handler = nil
 end

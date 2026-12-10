@@ -71,6 +71,13 @@ Check(A.lobby.NuggetsLobby_BorrowKeyboard(board) == true, 'Snake borrows the key
 Check(board.keyboard == true and chat.OnLoseKeyboardFocus ~= lose, 'the board has it, the chat box does not take it back')
 A.lobby.NuggetsLobby_ReturnKeyboard(board)
 Check(board.keyboard == false and chat.OnLoseKeyboardFocus == lose and chat.focus == true, 'given back: the chat box has it again')
+-- returned as lost (a click into the chat box took it): the take-back comes back, the focus
+-- stays where it went
+A.lobby.NuggetsLobby_BorrowKeyboard(board)
+chat.focus = false
+board.keyboard = true
+A.lobby.NuggetsLobby_ReturnKeyboard(board, true)
+Check(chat.OnLoseKeyboardFocus == lose and chat.focus == false and board.keyboard == true, 'returned as lost: the chat box takes it back again, nothing moves the focus')
 A.lobby.NuggetsLobby_BorrowKeyboard(board)
 -- the mod switched off while Snake runs gives it back
 A.G.SetPreference('active_mods', {})

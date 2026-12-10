@@ -323,7 +323,9 @@ do
     -- The lobby keeps the keyboard on its chat box: when the box loses it, it takes it
     -- straight back, so in-game hotkeys cannot fire in the lobby. Snake lends it for a
     -- run: the box's take-back is switched off, `control` takes the keyboard with
-    -- key presses blocked from everything else, and returning restores both.
+    -- key presses blocked from everything else, and returning restores both. A game
+    -- returns it with `lost` when another control took it (a click into the chat box):
+    -- the box's take-back comes back, the keyboard stays where it went.
     local NuggetsKeyboard = { chat = nil, control = nil, handler = nil }
 
     local function NuggetsKeyboardState()
@@ -349,16 +351,16 @@ do
         return true
     end
 
-    function NuggetsLobby_ReturnKeyboard(control)
+    function NuggetsLobby_ReturnKeyboard(control, lost)
         local state = NuggetsKeyboardState()
         if state.control == nil or state.control ~= control then return end
         state.control = nil
-        if not IsDestroyed(control) then
+        if not lost and not IsDestroyed(control) then
             control:AbandonKeyboardFocus()
         end
         if state.chat ~= nil and not IsDestroyed(state.chat) then
             state.chat.OnLoseKeyboardFocus = state.handler
-            state.chat:AcquireFocus()
+            if not lost then state.chat:AcquireFocus() end
         end
         state.handler = nil
     end
