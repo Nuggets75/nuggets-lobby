@@ -40,7 +40,7 @@ local PREF_ONE_COLUMN = 'NuggetsLobby_OneColumn'   -- true for the one-column vi
 local PREF_VIEW = 'NuggetsLobby_LobbyView'         -- 'two', 'one' or 'small'
 local VIEWS = { 'two', 'one', 'small' }
 local TOGGLE_W = 78      -- the view toggle right of the search box: three buttons of 26
-local SMALL_OPT_W = 250  -- the options in the 'small' view (FAF's panel is 198, a little wider)
+local SMALL_OPT_W = 302  -- the options in the 'small' view (FAF's panel is 198, a little wider)
 local FAF_CHAT_W = 478   -- FAF's chat and observer panels, 23 px apart
 local FAF_OBS_W = 278
 local GAP = 23
@@ -88,7 +88,7 @@ local function Geometry(gui)
 end
 
 -- the bottom row for the view: chat, observers, options. 'small': the options a little wider than
--- FAF makes them (250, FAF 198) at the panel's right edge; chat and observers share the rest as
+-- FAF makes them (302, FAF 198) at the panel's right edge; chat and observers share the rest as
 -- FAF's 478 : 278.
 local function ViewGeometry(g)
     if L.small then

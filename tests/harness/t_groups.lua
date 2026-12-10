@@ -365,7 +365,7 @@ if wide then
     Check(G.GetPreference('profile.profiles.1.NuggetsLobby_LobbyView') == 'small' and G.GetPreference('profile.profiles.1.NuggetsLobby_OneColumn') == false, 'the choice is kept')
     Check(buttons[3]._fc.color == 'ff4a4a4a' and buttons[2]._fc.color ~= 'ff4a4a4a', 'the FAF-size button is lit')
     local op, ch, ob = GUI.optionsPanel, GUI.chatPanel, GUI.observerPanel
-    Check(Near(op.Right() - op.Left(), 250 * s) and Near(op.Right(), GUI.panel.Right() - 13 * s), 'the options a little wider than FAF makes them, at the right (' .. math.floor(op.Right() - op.Left()) .. ' px)')
+    Check(Near(op.Right() - op.Left(), 302 * s) and Near(op.Right(), GUI.panel.Right() - 13 * s), 'the options a little wider than FAF makes them, at the right (' .. math.floor(op.Right() - op.Left()) .. ' px)')
     Check(Near(ch.Left(), GUI.panel.Left() + 11 * s) and ch.Right() - ch.Left() > 700 * s and Near(ob.Left(), ch.Right() + 23 * s) and Near(op.Left(), ob.Right() + 23 * s),
           'chat and observers fill the rest (chat ' .. math.floor(ch.Right() - ch.Left()) .. ', observers ' .. math.floor(ob.Right() - ob.Left()) .. ' px)')
     if GUI.AIFillPanel then Check(Near(GUI.AIFillPanel.Right() - GUI.AIFillPanel.Left(), ob.Right() - ob.Left()), 'the AI panel as wide as the observers') end
