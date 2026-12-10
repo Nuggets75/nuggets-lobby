@@ -17,7 +17,7 @@ AIOpts = {}
 -- Anything going wrong leaves the lobby as FAF made it.
 --------------------------------------------------------------------------------------------------
 do
-    local VERSION = 5
+    local VERSION = 6
     local TAG = '[NuggetsLobby] '
 
     -- engine functions are of type 'cfunction' in FA, not 'function'

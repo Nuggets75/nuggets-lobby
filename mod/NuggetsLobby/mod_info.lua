@@ -1,5 +1,5 @@
 name = "Nuggets Lobby"
-version = 7
+version = 8
 copyright = ""
 description = [[A wider lobby built from FAF's own parts, plus minigames to play while it fills up.
 
@@ -13,7 +13,7 @@ Works in the lobby only and changes nothing in the game. Other players need noth
 Disclaimer: This mod was made by AI.]]
 author = "Nuggets"
 url = "https://github.com/Nuggets75/nuggets-lobby"
-uid = "nuggets-lobby-v7"
+uid = "nuggets-lobby-v8"
 icon = "/mods/NuggetsLobby/icon.png"
 selectable = true
 enabled = true

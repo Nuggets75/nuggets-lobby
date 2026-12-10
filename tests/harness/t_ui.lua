@@ -16,7 +16,7 @@ table.insert(mounts, { '/maps/', '/tmp/nltest-maps/maps' })
 P.G = FA_NewClient('Nuggets', mounts, rawget(_G, 'ECHO'))
 local G = P.G
 G.doscript('/lua/system/trashbag.lua')
-G.SetPreference('active_mods', SELECTED or { ['nuggets-lobby-v7'] = true })
+G.SetPreference('active_mods', SELECTED or { ['nuggets-lobby-v8'] = true })
 G.SetPreference('profile.profiles.1.LobbyChangelog', 999999) -- changelog seen
 if UISCALE then G.SetPreference('profile.profiles.1.options.ui_scale', UISCALE) end
 G.SetPreference('profile.profiles.1.LastScenario', '/maps/scmp_009/scmp_009_scenario.lua')

@@ -52,10 +52,10 @@ local function OrderWith(first, second)
     end
     return order
 end
-for _, case in ipairs({ { 'medieval-faf-v7', 'nuggets-lobby-v7' }, { 'nuggets-lobby-v7', 'medieval-faf-v7' } }) do
+for _, case in ipairs({ { 'medieval-faf-v7', 'nuggets-lobby-v8' }, { 'nuggets-lobby-v8', 'medieval-faf-v7' } }) do
     local label = case[1] .. ' first'
     local P = NewPlayer('M' .. case[1], 'mod', { order = OrderWith(case[1], case[2]),
-        selected = { ['nuggets-lobby-v7'] = true, ['medieval-faf-v7'] = true } })
+        selected = { ['nuggets-lobby-v8'] = true, ['medieval-faf-v7'] = true } })
     Basics(P, label)
     local LFP = rawget(P.G, 'LobbyFactionPicker')
     Check(type(LFP) == 'table' and LFP.wrappers ~= nil, label .. ': Medieval picker built its wrappers')
@@ -94,8 +94,8 @@ OpenLobby(C)
 Check(MinigamesButton(C) == nil, 'no Minigames button')
 Check(ModCode(C).State().on == false, 'the mod is off')
 -- tick it in the lobby's mod manager
-C.G.SetPreference('active_mods', { ['testui-uid'] = true, ['nuggets-lobby-v7'] = true })
-C.lobby.OnModsChanged({}, { ['testui-uid'] = true, ['nuggets-lobby-v7'] = true }, true)
+C.G.SetPreference('active_mods', { ['testui-uid'] = true, ['nuggets-lobby-v8'] = true })
+C.lobby.OnModsChanged({}, { ['testui-uid'] = true, ['nuggets-lobby-v8'] = true }, true)
 Check(MinigamesButton(C) ~= nil and not MinigamesButton(C)._destroyed, 'ticking it in the lobby adds the button')
 C.G.SetPreference('active_mods', { ['testui-uid'] = true })
 C.lobby.OnModsChanged({}, { ['testui-uid'] = true }, true)
@@ -103,7 +103,7 @@ Check(MinigamesButton(C) == nil, 'unticking it removes the button')
 -- a player who is not the host: the lobby's mod manager sets the mods and only refreshes the
 -- option list (no OnModsChanged)
 ModCode(C).State().orig.RefreshOptionDisplayData = function() end
-C.G.import('/lua/mods.lua').SetSelectedMods({ ['testui-uid'] = true, ['nuggets-lobby-v7'] = true })
+C.G.import('/lua/mods.lua').SetSelectedMods({ ['testui-uid'] = true, ['nuggets-lobby-v8'] = true })
 C.lobby.RefreshOptionDisplayData()
 Check(MinigamesButton(C) ~= nil, 'non-host: ticking it adds the button')
 C.G.import('/lua/mods.lua').SetSelectedMods({ ['testui-uid'] = true })

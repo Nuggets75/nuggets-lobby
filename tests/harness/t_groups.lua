@@ -3,7 +3,7 @@
 -- group titles.
 --   lua5.1 -e "FA_HARNESS='.'; VER='rel'" t_groups.lua            (wider lobby, host)
 --   lua5.1 -e "FA_HARNESS='.'; VER='rel'; W=1366; H=768; EXPECT_WIDE=false" t_groups.lua
-SELECTED = { ['nuggets-lobby-v7'] = true, ['testui-uid'] = true }
+SELECTED = { ['nuggets-lobby-v8'] = true, ['testui-uid'] = true }
 dofile(FA_HARNESS .. '/t_ui.lua')
 local G = P.G
 local lobby = P.lobby

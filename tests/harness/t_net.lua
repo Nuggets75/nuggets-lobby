@@ -147,8 +147,8 @@ for i = before + 1, Count(NET.log) do if NET.log[i].to == 'Alice' then toAlice =
 Check(toAlice >= 1, 'others still send to her (they do not know) ...')
 Check(Alice.errors == 0 and Count(Warnings(Alice, 'Unknown message type')) == 0, '... and she drops it quietly')
 -- and back on
-Alice.G.SetPreference('active_mods', { ['testui-uid'] = true, ['nuggets-lobby-v7'] = true })
-Alice.lobby.OnModsChanged({}, { ['testui-uid'] = true, ['nuggets-lobby-v7'] = true }, true)
+Alice.G.SetPreference('active_mods', { ['testui-uid'] = true, ['nuggets-lobby-v8'] = true })
+Alice.lobby.OnModsChanged({}, { ['testui-uid'] = true, ['nuggets-lobby-v8'] = true }, true)
 FA_RUN(4)
 Check(MinigamesButton(Alice) ~= nil, 'ticking it again brings the button back')
 Check(Names(LD(Alice)).Walt and Names(LD(Alice)).Bob, 'Alice sees Walt and Bob again')

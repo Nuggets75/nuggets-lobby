@@ -27,7 +27,7 @@ local okRuns, pickerRuns, restored = 0, 0, 0
 local RUNS = 25
 for run = 1, RUNS do
     local order = Shuffled()
-    local P = NewPlayer('R' .. run, 'real', { order = order, selected = { ['nuggets-lobby-v7'] = true } })
+    local P = NewPlayer('R' .. run, 'real', { order = order, selected = { ['nuggets-lobby-v8'] = true } })
     local code = ModCode(P)
     local good = code ~= nil and code ~= false
     if good then
@@ -54,7 +54,7 @@ Check(pickerRuns == RUNS, 'the faction picker got all six in every order (' .. p
 Check(restored == RUNS, 'the lobby environment ends with its own metatable (' .. restored .. '/' .. RUNS .. ')')
 
 print('== the real option lists')
-local P = NewPlayer('Opt', 'real', { selected = { ['nuggets-lobby-v7'] = true } })
+local P = NewPlayer('Opt', 'real', { selected = { ['nuggets-lobby-v8'] = true } })
 OpenLobby(P)
 local S = ModCode(P).State()
 local G = P.G

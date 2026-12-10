@@ -56,7 +56,7 @@ gameInfo.GameMods = {}
 G.SetPreference('active_mods', { ['testui-uid'] = true })
 A.lobby.RefreshOptionDisplayData()
 Check(seen.TestSimOpt == 1 and seen.TestRedeclareOwn == 1, 'every option shown')
-G.SetPreference('active_mods', { ['testui-uid'] = true, ['nuggets-lobby-v7'] = true })
+G.SetPreference('active_mods', { ['testui-uid'] = true, ['nuggets-lobby-v8'] = true })
 
 print('== an error in the lobby function leaves the list filtered until the next call')
 S.orig.RefreshOptionDisplayData = function() error('boom') end
@@ -124,14 +124,14 @@ Check(w.TestUiOpt and not w.TestSimOpt, 'map change: still filtered')
 SetLobbyLocal(A.lobby, 'HostUtils', { UpdateMods = function() end })
 gameInfo.GameMods = { ['testsim-uid'] = true }
 calc = 0
-A.lobby.OnModsChanged({ ['testsim-uid'] = true }, { ['testui-uid'] = true, ['nuggets-lobby-v7'] = true }, true)
+A.lobby.OnModsChanged({ ['testsim-uid'] = true }, { ['testui-uid'] = true, ['nuggets-lobby-v8'] = true }, true)
 w = WindowKeys()
 Check(w.TestSimOpt and w.TestSimOpt2, 'mods changed: the open window shows the new options')
 Check(calc >= 1, 'and redraws')
 -- window closed
 container._destroyed = true
 calc = 0
-A.lobby.OnModsChanged({}, { ['testui-uid'] = true, ['nuggets-lobby-v7'] = true }, true)
+A.lobby.OnModsChanged({}, { ['testui-uid'] = true, ['nuggets-lobby-v8'] = true }, true)
 Check(calc == 0, 'closed window left alone')
 
 Check(Count(Warnings(A, '[NuggetsLobby]')) == 0, 'no warnings from the mod')

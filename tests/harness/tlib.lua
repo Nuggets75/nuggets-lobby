@@ -175,7 +175,7 @@ end
 -- players
 ----------------------------------------------------------------------------
 
-local MOD_UID = 'nuggets-lobby-v7'
+local MOD_UID = 'nuggets-lobby-v8'
 
 function Mounts(kind, opts)
     local m = { { '/', FA_DIR[VER] } }

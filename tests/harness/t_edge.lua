@@ -13,14 +13,14 @@ local function OrderWith(first)
     for _, uid in ipairs(all) do if uid ~= first then table.insert(order, uid) end end
     return order
 end
-for _, first in ipairs({ 'nuggets-lobby-v0', 'nuggets-lobby-v7' }) do
-    for _, ticked in ipairs({ 'nuggets-lobby-v0', 'nuggets-lobby-v7' }) do
+for _, first in ipairs({ 'nuggets-lobby-v0', 'nuggets-lobby-v8' }) do
+    for _, ticked in ipairs({ 'nuggets-lobby-v0', 'nuggets-lobby-v8' }) do
         local label = first .. ' loads first, ' .. ticked .. ' ticked'
         local P = NewPlayer('T' .. first .. ticked, 'two', { order = OrderWith(first), selected = { [ticked] = true } })
         local code = ModCode(P)
         Check(code and rawget(code, 'OLDCOPY') == nil, label .. ': the newest copy\'s code runs')
         local R = rawget(P.G, 'NuggetsLobbyMod')
-        Check(R.copies['nuggets-lobby-v0'] and R.copies['nuggets-lobby-v7'], label .. ': both copies registered')
+        Check(R.copies['nuggets-lobby-v0'] and R.copies['nuggets-lobby-v8'], label .. ': both copies registered')
         OpenLobby(P)
         local S = code.State()
         local want = '/mods/nuggetslobby/games/'
@@ -85,8 +85,8 @@ A.lobby.OnModsChanged({}, {}, true)
 Check(chat.OnLoseKeyboardFocus == lose and board.keyboard == false, 'switching the mod off gives the keyboard back')
 
 print('== leaving the lobby / launching (GUI set to false)')
-A.G.SetPreference('active_mods', { ['nuggets-lobby-v7'] = true })
-A.lobby.OnModsChanged({}, { ['nuggets-lobby-v7'] = true }, true)
+A.G.SetPreference('active_mods', { ['nuggets-lobby-v8'] = true })
+A.lobby.OnModsChanged({}, { ['nuggets-lobby-v8'] = true }, true)
 local svcRoot = '/mods/nuggetslobby/games/'
 local Ta = A.G.import(svcRoot .. 'liarsdice/table.lua')
 Check(Ta.Get() ~= nil, "Liar's Dice runs in the lobby")
