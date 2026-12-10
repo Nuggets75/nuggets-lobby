@@ -1,0 +1,13 @@
+Chess in the Nuggets lobby
+
+Pieces: "cburnett" by Colin M.L. Burnett, licensed under the GNU GPL version 2 or later,
+as used by lichess.org (https://github.com/lichess-org/lila). Drawn from the SVGs of
+lichess's chessground (https://github.com/lichess-org/chessground).
+
+Opening names: the lichess.org chess-openings list, CC0 1.0
+(https://github.com/lichess-org/chess-openings).
+
+Board colours, move and check markers follow lichess.org's "brown" board.
+
+The computer player's evaluation uses Tomasz Michniewski's "Simplified Evaluation
+Function" piece-square tables (chessprogramming.org).

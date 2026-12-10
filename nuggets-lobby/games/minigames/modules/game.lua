@@ -18,10 +18,10 @@ local Bitmap        = import('/lua/maui/bitmap.lua').Bitmap
 local Dragger       = import('/lua/maui/dragger.lua').Dragger
 local Window        = import('/lua/maui/window.lua').Window
 local Prefs         = import('/lua/user/prefs.lua')
-local Net           = import('/nuggetslobby/minigames/modules/net.lua')
+local Net           = import(NuggetsLobbyMinigamesRoot .. 'modules/net.lua')
 
-local TEX = '/nuggetslobby/minigames/textures/'
-local SONG_DIR = '/nuggetslobby/minigames/songs/'       -- song library and maps
+local TEX = NuggetsLobbyMinigamesRoot .. 'textures/'
+local SONG_DIR = NuggetsLobbyMinigamesRoot .. 'songs/'       -- song library and maps
 
 local C = {
     FIELD     = 360,    -- logical field size (field units)

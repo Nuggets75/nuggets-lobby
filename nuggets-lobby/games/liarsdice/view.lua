@@ -1,4 +1,4 @@
--- Nuggets custom lobby: the Liar's Dice table window. Imported as /nuggetslobby/liarsdice/view.lua.
+-- Nuggets custom lobby: the Liar's Dice table window.
 --
 -- Draws the table you are at from what its host sent (table.lua): seats round the table,
 -- the current bid in the middle, this round's bids and the table's events on the right,
@@ -8,11 +8,14 @@
 -- Closing the window leaves the table (asks first during a game, and closes the table
 -- when it is yours). "Hide" keeps your seat; the window comes back when it is your turn.
 
-local UI    = import('/nuggetslobby/ui.lua')
-local Rules = import('/nuggetslobby/liarsdice/rules.lua')
-local Table = import('/nuggetslobby/liarsdice/table.lua')
+-- the games folder, wherever the lobby loads it from (the mod's games folder, or
+-- /nuggetslobby/ with the launch wrapper)
+local ROOT = string.gsub(__moduleinfo.name, 'liarsdice/[^/]*$', '')
+local UI    = import(ROOT .. 'ui.lua')
+local Rules = import(ROOT .. 'liarsdice/rules.lua')
+local Table = import(ROOT .. 'liarsdice/table.lua')
 
-local ART  = '/nuggetslobby/liarsdice/art/'
+local ART  = ROOT .. 'liarsdice/art/'
 local PREF = 'NuggetsLobby_LiarsDiceWindow_v1'
 local C    = UI.COLORS
 local W, H = 940, 650
@@ -103,7 +106,6 @@ local function DieTex(face, kind, small, wild)
         return ART .. prefix .. '1s' .. suffix .. '.png'
     end
     if kind == 'h' then return ART .. prefix .. face .. 'h.png' end
-    if kind == 'w' then return ART .. prefix .. '1w.png' end
     if kind == 'x' then return ART .. prefix .. face .. 'x.png' end
     return ART .. prefix .. face .. '.png'
 end

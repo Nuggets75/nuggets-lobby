@@ -121,18 +121,22 @@ end
 --   The greeting says whether this lobby's bundled games and Liar's Dice are present.
 --   Minigame messages (NuggetsMinigames) go only to players who run this lobby with
 --   them; a challenge goes only to the player picked in the Minigames window. Liar's
---   Dice has its own message type (NuggetsLiarsDice) for the players who have it.
+--   Dice has its own message type (NuggetsLiarsDice) for the players who have it, and
+--   Chess, Blast Arena, Battleship and Block Drop share NuggetsGame (Game = 'chess',
+--   'bomber', 'battleship' or 'blocks').
 
 do
     -- capable[id]   : that player runs this lobby
     -- minigames[id] : ... with the bundled games present (they said so in their greeting)
     -- liarsdice[id] : ... with Liar's Dice
-    local NuggetsPeerState = { comm = nil, capable = {}, minigames = {}, liarsdice = {}, tries = {} }
+    -- games[id]     : { chess = true, ... }: the NuggetsGame games they have
+    local NuggetsPeerState = { comm = nil, capable = {}, minigames = {}, liarsdice = {}, games = {}, tries = {} }
+    local NuggetsGameKeys = { 'chess', 'bomber', 'battleship', 'blocks' }
 
     -- reset for every new lobby connection
     local function NuggetsPeers()
         if NuggetsPeerState.comm ~= lobbyComm then
-            NuggetsPeerState = { comm = lobbyComm, capable = {}, minigames = {}, liarsdice = {}, tries = {} }
+            NuggetsPeerState = { comm = lobbyComm, capable = {}, minigames = {}, liarsdice = {}, games = {}, tries = {} }
         end
         return NuggetsPeerState
     end
@@ -151,11 +155,30 @@ do
         return NuggetsHasFile('/nuggetslobby/liarsdice/table.lua')
     end
 
+    -- 'chess,bomber': the NuggetsGame games present (/nuggetslobby/<key>/net.lua)
+    local function NuggetsGameList()
+        local list = {}
+        for i = 1, table.getn(NuggetsGameKeys) do
+            if NuggetsHasFile('/nuggetslobby/' .. NuggetsGameKeys[i] .. '/net.lua') then
+                table.insert(list, NuggetsGameKeys[i])
+            end
+        end
+        return table.concat(list, ',')
+    end
+
+    local function NuggetsKnownGame(key)
+        for i = 1, table.getn(NuggetsGameKeys) do
+            if NuggetsGameKeys[i] == key then return true end
+        end
+        return false
+    end
+
     local function NuggetsSendHello(peerId, reply)
         local hasMinigames = NuggetsHasMinigames()
         local hasLiarsDice = NuggetsHasLiarsDice()
+        local games = NuggetsGameList()
         local ok, err = pcall(function()
-            lobbyComm:SendData(peerId, { Type = 'NuggetsLobbyHello', Version = 4, Reply = reply, Minigames = hasMinigames, LiarsDice = hasLiarsDice })
+            lobbyComm:SendData(peerId, { Type = 'NuggetsLobbyHello', Version = 4, Reply = reply, Minigames = hasMinigames, LiarsDice = hasLiarsDice, Games = games })
         end)
         if not ok then
             WARN('NuggetsLobby: hello to ' .. tostring(peerId) .. ' failed: ' .. tostring(err))
@@ -253,6 +276,46 @@ do
         end
     end
 
+    --- { { id = peerId, name = playerName }, ... } of connected players who run this
+    --- lobby with the game `game` ('chess', 'bomber')
+    function NuggetsLobby_GamePeers(game)
+        local state = NuggetsPeers()
+        local list = {}
+        local peers = NuggetsEstablishedPeers()
+        for i = 1, table.getn(peers) do
+            local peer = peers[i]
+            if state.capable[peer.id] and state.games[peer.id] and state.games[peer.id][game] then
+                table.insert(list, { id = peer.id, name = peer.name })
+            end
+        end
+        return list
+    end
+
+    --- Sends a message of game `game` to the players named in `names` (a list), or to
+    --- every player from NuggetsLobby_GamePeers(game) when `names` is nil.
+    function NuggetsLobby_SendGame(game, payload, names)
+        if not NuggetsKnownGame(game) then return end
+        local wanted = nil
+        if names ~= nil then
+            wanted = {}
+            for i = 1, table.getn(names) do
+                wanted[names[i]] = true
+            end
+        end
+        local peers = NuggetsLobby_GamePeers(game)
+        for i = 1, table.getn(peers) do
+            local peerId = peers[i].id
+            if wanted == nil or wanted[peers[i].name] then
+                local ok, err = pcall(function()
+                    lobbyComm:SendData(peerId, { Type = 'NuggetsGame', Game = game, Payload = payload })
+                end)
+                if not ok then
+                    WARN('NuggetsLobby: ' .. game .. ' message to ' .. tostring(peerId) .. ' failed: ' .. tostring(err))
+                end
+            end
+        end
+    end
+
     function NuggetsLobby_MyName() return localPlayerName end
     function NuggetsLobby_GUI() return GUI end
     function NuggetsLobby_Chat(text) AddChatText(text) end
@@ -260,7 +323,9 @@ do
     -- The lobby keeps the keyboard on its chat box: when the box loses it, it takes it
     -- straight back, so in-game hotkeys cannot fire in the lobby. Snake lends it for a
     -- run: the box's take-back is switched off, `control` takes the keyboard with
-    -- key presses blocked from everything else, and returning restores both.
+    -- key presses blocked from everything else, and returning restores both. A game
+    -- returns it with `lost` when another control took it (a click into the chat box):
+    -- the box's take-back comes back, the keyboard stays where it went.
     local NuggetsKeyboard = { chat = nil, control = nil, handler = nil }
 
     local function NuggetsKeyboardState()
@@ -286,16 +351,16 @@ do
         return true
     end
 
-    function NuggetsLobby_ReturnKeyboard(control)
+    function NuggetsLobby_ReturnKeyboard(control, lost)
         local state = NuggetsKeyboardState()
         if state.control == nil or state.control ~= control then return end
         state.control = nil
-        if not IsDestroyed(control) then
+        if not lost and not IsDestroyed(control) then
             control:AbandonKeyboardFocus()
         end
         if state.chat ~= nil and not IsDestroyed(state.chat) then
             state.chat.OnLoseKeyboardFocus = state.handler
-            state.chat:AcquireFocus()
+            if not lost then state.chat:AcquireFocus() end
         end
         state.handler = nil
     end
@@ -313,6 +378,14 @@ do
             state.capable[data.SenderID] = true
             state.minigames[data.SenderID] = (data.Minigames == true)
             state.liarsdice[data.SenderID] = (data.LiarsDice == true)
+            local games = {}
+            if type(data.Games) == 'string' then
+                for i = 1, table.getn(NuggetsGameKeys) do
+                    local key = NuggetsGameKeys[i]
+                    if string.find(',' .. data.Games .. ',', ',' .. key .. ',', 1, true) then games[key] = true end
+                end
+            end
+            state.games[data.SenderID] = games
             if not data.Reply then
                 NuggetsSendHello(data.SenderID, true)
             end
@@ -347,6 +420,25 @@ do
             end)
             if not ok then
                 WARN("NuggetsLobby: Liar's Dice message failed: " .. tostring(err))
+            end
+        end,
+    }
+
+    MessageHandlers.NuggetsGame = {
+        Handle = function(data)
+            local game = data.Game
+            if type(game) ~= 'string' or not NuggetsKnownGame(game) then return end
+            local state = NuggetsPeers()
+            state.capable[data.SenderID] = true
+            state.games[data.SenderID] = state.games[data.SenderID] or {}
+            state.games[data.SenderID][game] = true
+            local sender = NuggetsSenderName(data)
+            local payload = data.Payload
+            local ok, err = pcall(function()
+                import('/nuggetslobby/' .. game .. '/net.lua').Receive(sender, payload)
+            end)
+            if not ok then
+                WARN('NuggetsLobby: ' .. game .. ' message failed: ' .. tostring(err))
             end
         end,
     }

@@ -21,20 +21,130 @@ Features
     WATCH lets you look on. Joining a game that already started, or a full
     table, makes you a watcher until the next game.
 
-  Challenges tab
-    Chess and Battleship against a player you pick from the list. Only that
-    player gets the challenge. The list shows only players here who run this
-    lobby. If they do not answer in time, Battleship starts against the bot.
-    The tick boxes turn incoming challenges off.
+  Chess tab
+    NEW GAME: pick a time control (1+0 up to 30+20, or Custom: your own
+    minutes and seconds added per move, or no clock), the opponent (a player
+    here or the computer, levels 1 to 6) and your colour (White, Random,
+    Black). A challenge pops up for that player with Accept and Decline.
+    WATCH lists the games being played here.
+
+  Blast Arena tab
+    The rooms in this lobby. HOST A ROOM opens yours; JOIN takes a seat (2 to
+    8 players), WATCH lets you look on.
+
+  Block Drop tab
+    PLAY SOLO, and the versus rooms in this lobby: HOST A ROOM opens yours;
+    JOIN takes a seat (2 to 8 players), WATCH lets you look on.
+
+  Battleship tab
+    Pick a player from the list (only players here who run this lobby are
+    listed) and CHALLENGE: only that player gets it, and it lapses after 30
+    seconds. PLAY starts a game against the computer. The tick box turns
+    incoming challenges off.
 
   Solo games tab
-    Snake, Sudoku, Minesweeper, Dragonsweeper, Lag Clicker, Battleship against
-    the bot. Minesweeper size and hard mode are set below the games.
-    Snake: arrow keys or WASD, Space pauses (or tick "Steer with the mouse").
-    Sudoku: click a cell, then a number below the board; right-click clears.
+    Snake, Sudoku, Minesweeper, Dragonsweeper, Lag Clicker, Block Drop.
     Lag Clicker scores are shared with the players here who run this lobby.
 
   Games close when the lobby closes or the game launches.
+
+Chess
+-----
+The board looks and works like lichess.org: drag a piece or click it and then
+its square; dots and rings show where it can go. While the other side thinks
+you can premove (shown in blue; right-click cancels it). Promotion asks for
+the piece. The clocks start once both sides have moved; each side has 30
+seconds for its first move or the game is aborted. Under 10 seconds the clock
+shows tenths. Click a move in the list (or use |< < > >|) to look back; moves
+are made on the newest position. TAKEBACK asks the opponent (the computer
+always agrees), DRAW offers a draw, RESIGN asks first. Before both sides have
+moved, ABORT ends the game without a result. After the game: REMATCH (colours
+swap), NEW GAME, COPY PGN. Threefold repetition, fifty moves, stalemate and
+too little material to mate are draws. A player who leaves the lobby loses
+the game. The X hides the window of a running game; it comes back when it is
+your turn.
+
+Blast Arena
+-----------
+A Bomberman-style battle: arrows or WASD move, Space drops a bomb, E (or
+Enter) drops a trap bomb, Esc gives the keyboard back to the chat (click the
+arena to play again). Bombs blow up crates; crates hide items:
+  extra bomb, fire up, full fire, speed up, kick (walk into a bomb to send it
+  sliding), pierce (your blasts burn on through crates), trap bombs (rare;
+  invisible to others, they go off when someone else
+  steps on them), shield (survives one blast) and the skull (rare): a curse for a
+  while (slow, too fast, reversed keys, no bombs, dropping bombs by itself,
+  short fuse) that jumps to whoever you touch.
+The last one standing wins the round; when the round time runs out (1 to 3
+minutes), sudden death: walls fall from the outside in and bombs drop from the
+sky, a red target shows where a moment before. Every round has a new random
+arena (five layouts, five looks). The host sets the wins needed (1-5), the
+round time, how many items the crates hide (per player: a full room finds as
+much each as two) and how good the bots are (easy, normal, hard), adds bots
+and starts the match. The host's lobby runs the match; every player moves
+their own commander, so moving feels instant.
+
+Block Drop
+----------
+Falling blocks: move and turn the pieces so they fill rows; a full row
+clears. Seven pieces, dealt in shuffled sets of all seven; the next five are
+shown on the right. Keys (click the field first; Esc gives the keyboard back
+to the chat):
+  Left, Right (A, D)      move          Down (S)      drop faster
+  Space                   drop at once  Up (W, X, E)  turn
+  Z, Y or Q (or Ctrl)     turn back     C or Shift    hold the piece for later
+  P                       pause (solo)
+Holding left or right repeats after a moment. A landed piece can still slide
+for half a second (each move gives it another half second, 15 times at most).
+Turns kick off walls and other blocks. The ghost at the bottom shows where the
+piece will land.
+Points: 100 / 300 / 500 / 800 for 1 / 2 / 3 / 4 lines (QUAD), times the level.
+T-spins (a T turned into a slot so three of its corners touch blocks) score
+more; a QUAD or T-spin clear right after another is back-to-back (half as much
+again); clears in a row add a combo; emptying the whole field is a perfect
+clear. Soft drop gives a point a row, hard drop two.
+Solo modes, each from speed 1 to 15 (level 1 falls a row a second, level 15
+nearly at once): Marathon (150 lines, a level faster every 10), Sprint (40
+lines against the clock), Ultra (the best score in 2 minutes), Endless. The
+best of each mode and speed is kept.
+Versus: every player plays their own field with the same pieces. Clears send
+garbage rows to another player still in (at random): 2 lines 1, 3 lines 2,
+QUAD 4, T-spin double 4, plus back-to-back, combo and perfect clear bonuses.
+Your own clears first cancel garbage on its way to you (the red bar beside
+your field); what is left comes up under your stack when a piece lands
+without clearing a line. Topping out puts you out; the last one in wins the
+round. The host sets the round wins needed (1-5), the speed at the start, how
+often it gets a level faster (never, every 60, 30 or 15 seconds) and the bots
+(easy, normal, hard), adds bots and starts. The host's lobby deals the pieces,
+passes the garbage on and runs the bots.
+Music: our own chiptune arrangement of Korobeiniki, a Russian folk song from
+the 19th century (public domain); it speeds up while your stack is high. Music
+and sounds can be switched off at the bottom of the window, and the Volume
+slider there sets how loud both are (click or drag on it, or turn the mouse
+wheel over it; 20 percent at first, saved on this PC). Lag Clicker keeps its own
+volume. They are in the NuggetsBlocks sound bank (games\blocks\sounds).
+
+Battleship
+----------
+Place your five ships: pick one, then a square of your sea (right click or
+TURN turns it; clicking a placed ship picks it up again), or RANDOM. Then
+READY. Who fires first is drawn at random. Click
+a square of the enemy sea to fire; a banner says hit, miss or which ship sank,
+and the lists under the seas show what is still afloat. When it is over, the
+enemy fleet is shown; REMATCH asks for another game.
+
+Minesweeper, Snake, Sudoku
+--------------------------
+Minesweeper: Easy, Medium or Hard. Left click digs (the first dig is always
+safe), right click flags, clicking a number whose flags are all placed digs
+round it. The best time of each size is kept.
+Snake: three boards and three speeds, best score for each. Click the board to
+start; arrow keys or WASD steer, Space pauses, Escape gives the keyboard back
+to the chat. Or tick "Steer with the mouse".
+Sudoku: three levels, every puzzle has exactly one solution. Click a square,
+then a number (or type it). Notes writes pencil marks; Undo, Erase and Hint
+do what they say (a solve with hints does not count as a best time). Numbers
+that clash turn red.
 
 Liar's Dice
 -----------
@@ -76,7 +186,7 @@ Compatibility
 -------------
 Players on the normal lobby are unaffected: their game log shows at most two
 "Unknown message type: NuggetsLobbyHello" lines per player here who runs this
-lobby. Minigame and Liar's Dice messages only go to players who run it.
+lobby. Game messages only go to players who run it.
 
 Check the game log for "NuggetsLobby" lines to see what loaded.
 
@@ -108,7 +218,7 @@ Updating
 --------
 Copy the new files over the old ones (init_nuggets.lua into bin when an
 update includes it). Changes take effect the next time the game starts.
-Everyone who should play Liar's Dice together needs the same version.
+Everyone who should play the lobby's games together needs the same version.
 
 If something does not work
 --------------------------
@@ -145,18 +255,33 @@ games\        The lobby's games (mounted at /nuggetslobby):
               hub.lua         the Minigames window
               ui.lua          the look shared by the Minigames and Liar's Dice
                               windows; art\ has their icons
-              minigames.lua   runs the bundled games below, challenges
+              minigames.lua   opens the Solo games, runs the bundled ones below
               liarsdice\      Liar's Dice: rules.lua (the rules), bot.lua (the
                               bots, and moves for players whose time ran out),
                               table.lua (tables, joining, the host's game),
                               view.lua (the table window), art\
-              snake.lua, sudoku.lua, window.lua
-              minigames\      a copy of the Minigames mod's game files (Chess,
-                              Battleship, Minesweeper, Dragonsweeper, Lag
-                              Clicker) with their paths pointed here. Changes
-                              to the mod do not reach this copy by themselves.
-                              CREDITS.txt lists the music licences.
-              minigames\sounds is mounted at /sounds for Lag Clicker, unless an
-              installed mod already has sound banks with the same names.
+              chess\          Chess: rules.lua (the rules), bot.lua (the
+                              computer), net.lua (challenges, games between
+                              players, watching), view.lua (the board),
+                              openings.lua (opening names), art\, CREDITS.txt
+              bomber\         Blast Arena: rules.lua (the match, maps, bots),
+                              net.lua (rooms, the host's match), view.lua (the
+                              window), art\
+              blocks\         Block Drop: rules.lua (the game, the bots), net.lua
+                              (versus rooms, rounds, garbage), view.lua (the
+                              window), art\, sounds\ (the NuggetsBlocks bank)
+              battleship\     Battleship: rules.lua (the rules, the computer),
+                              net.lua (challenges, games), view.lua (the
+                              window), art\
+              minesweeper.lua, snake.lua, sudoku.lua (art\ has their pictures)
+              minigames\      a copy of the Minigames mod's game files
+                              (Dragonsweeper and Lag Clicker; its chess,
+                              Battleship and Minesweeper are not used) with
+                              their paths pointed here. Changes to the mod do not reach
+                              this copy by themselves. CREDITS.txt lists the
+                              music licences.
+              minigames\sounds and blocks\sounds are mounted at /sounds,
+              each unless an installed mod already has sound banks with the
+              same names.
 source\       Go source of wrapper.exe. Build it yourself with:
               set GOOS=windows& go build -ldflags "-H=windowsgui" -o ..\wrapper.exe .

@@ -1,0 +1,1 @@
+AIOpts = { { default = 1, label = "TestUiOpt", help = "", key = 'TestUiOpt', value_text = "%s", value_help = "", values = { { text = 'A', help = '', key = 'a' }, { text = 'B', help = '', key = 'b' } } } }

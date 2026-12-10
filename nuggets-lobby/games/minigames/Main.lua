@@ -282,7 +282,7 @@ function Main(isReplay)
     -- color: w/b   type: p/n/b/r/q/k  (indices match PAWN=1..KING=6)
     local PIECE_FILE_W = { "wp.png", "wn.png", "wb.png", "wr.png", "wq.png", "wk.png" }
     local PIECE_FILE_B = { "bp.png", "bn.png", "bb.png", "br.png", "bq.png", "bk.png" }
-    local PIECE_DIR    = "/nuggetslobby/minigames/pieces/"
+    local PIECE_DIR    = NuggetsLobbyMinigamesRoot .. "pieces/"
 
     -- =========================================================
     -- Chess logic
@@ -2959,7 +2959,7 @@ function Main(isReplay)
     -- SUM of the power of the eight monsters around it, and the hero has to
     -- budget hit points and experience to reach and kill the dragon.
     --
-    -- All artwork in /nuggetslobby/minigames/dragon/ is original to this mod.
+    -- All artwork in dragon/ is original to this mod.
     -- ===================================================================
     do
 
@@ -3011,7 +3011,7 @@ function Main(isReplay)
     -- Board, artwork and window geometry, again gathered into one table to stay
     -- under FA Lua's 32-upvalue ceiling.
     local C = {
-        ART      = "/nuggetslobby/minigames/dragon/",
+        ART      = NuggetsLobbyMinigamesRoot .. "dragon/",
         GW       = 13,
         GH       = 10,
         MAX_HP   = 19,
